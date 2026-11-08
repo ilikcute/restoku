@@ -1,7 +1,7 @@
 <template>
-  <div class="flex h-screen bg-slate-50/70 font-sans text-slate-800 overflow-hidden">
+  <div class="flex h-screen bg-slate-100/70 font-sans text-slate-800 overflow-hidden">
     <!-- Mobile Overlay -->
-    <div v-if="sidebarOpen" class="fixed inset-0 z-40 bg-black/40 lg:hidden" @click="sidebarOpen = false" />
+    <div v-if="sidebarOpen" class="fixed inset-0 z-40 bg-black/60 backdrop-blur-xs lg:hidden" @click="sidebarOpen = false" />
 
     <!-- Docked Sidebar -->
     <AppSidebar v-model="sidebarOpen" />

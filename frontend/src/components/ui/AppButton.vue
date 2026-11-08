@@ -38,8 +38,8 @@ const resolvedIcon = computed(() => props.icon || defaultIcons[props.variant] ||
 const isTableVariant = computed(() => props.variant?.startsWith('table-'));
 
 const variantClasses = {
-  primary: '!rounded-xl !px-4 !py-2 !bg-slate-900 !border-slate-900 hover:!bg-slate-800 text-white font-semibold shadow-xs transition-all duration-150 cursor-pointer',
-  secondary: '!rounded-xl !px-4 !py-2 !bg-white !border !border-slate-200 !text-slate-700 shadow-xs hover:!bg-slate-50 transition-all duration-150 cursor-pointer font-medium',
+  primary: '!rounded-xl !px-4 !py-2 !bg-orange-500 !border-orange-500 hover:!bg-orange-600 text-white font-bold shadow-md shadow-orange-500/25 transition-all duration-150 cursor-pointer',
+  secondary: '!rounded-xl !px-4 !py-2 !bg-slate-800 !border !border-slate-700 !text-slate-200 shadow-xs hover:!bg-slate-700 hover:!text-white transition-all duration-150 cursor-pointer font-medium',
   'table-view': '!w-8 !h-8 !p-0 transition-all !text-slate-500 !border-slate-200 hover:!bg-slate-50 hover:!border-slate-300 !rounded-lg',
   'table-edit': '!w-8 !h-8 !p-0 transition-all !text-slate-500 !border-slate-200 hover:!bg-slate-50 hover:!border-slate-300 !rounded-lg',
   'table-delete': '!w-8 !h-8 !p-0 transition-all !text-rose-500 !border-slate-200 hover:!bg-rose-50 hover:!border-rose-200 !rounded-lg',

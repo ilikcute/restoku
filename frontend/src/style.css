@@ -69,6 +69,21 @@ body {
   scrollbar-width: none;
 }
 
+/* Dark sidebar navigation scrollbar */
+.dark-nav-scrollbar::-webkit-scrollbar {
+  width: 5px;
+}
+.dark-nav-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+.dark-nav-scrollbar::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.2);
+  border-radius: 9999px;
+}
+.dark-nav-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: rgba(148, 163, 184, 0.4);
+}
+
 /* ========================================
    APP TABLE — Modern SaaS Table (Global)
    One design language for all DataTables

@@ -1,7 +1,8 @@
 <template>
     <aside
         :class="[
-            'flex flex-col bg-white border-r border-slate-200/80 transition-all duration-300 shrink-0 h-full overflow-hidden z-30',
+            'flex flex-col transition-all duration-300 shrink-0 h-full overflow-hidden z-30',
+            layoutTheme.sidebar.aside,
             modelValue ? 'fixed inset-y-0 left-0 z-50 flex w-64 shadow-2xl' : 'hidden lg:flex',
             isCollapsed ? 'lg:w-20' : 'lg:w-64',
         ]"
@@ -9,7 +10,8 @@
         <!-- Logo Section -->
         <div
             :class="[
-                'flex h-16 shrink-0 items-center border-b border-slate-200/80',
+                'flex h-16 shrink-0 items-center',
+                layoutTheme.sidebar.header,
                 isCollapsed ? 'justify-center px-2' : 'justify-between px-4',
             ]"
         >
@@ -18,7 +20,10 @@
                 class="flex items-center gap-3 overflow-hidden"
             >
                 <div
-                    class="w-9 h-9 rounded-xl bg-orange-500 flex items-center justify-center shrink-0 shadow-sm"
+                    :class="[
+                        'w-9 h-9 rounded-xl flex items-center justify-center shrink-0',
+                        layoutTheme.sidebar.brandBadge
+                    ]"
                 >
                     <img
                         v-if="tenant.logo_url"
@@ -34,7 +39,10 @@
                     </span>
                 </div>
                 <span
-                    class="text-base font-extrabold text-slate-800 tracking-tight leading-tight truncate"
+                    :class="[
+                        'text-base leading-tight truncate',
+                        layoutTheme.sidebar.brandText
+                    ]"
                 >
                     {{ tenant.name || "Restoku" }}
                 </span>
@@ -44,7 +52,8 @@
             <button
                 @click="toggleSidebar"
                 :class="[
-                    'rounded-xl hover:bg-slate-100 text-slate-400 hover:text-slate-600 transition-colors shrink-0 flex items-center justify-center',
+                    layoutTheme.sidebar.toggleBtn,
+                    'shrink-0 flex items-center justify-center',
                     isCollapsed ? 'w-10 h-10 mx-auto' : 'p-1.5',
                 ]"
                 :title="isCollapsed ? 'Perbesar Menu' : 'Perkecil Menu'"
@@ -54,12 +63,12 @@
         </div>
 
         <!-- Navigation Section -->
-        <nav class="flex-1 overflow-y-auto py-4 px-3 space-y-0.5">
+        <nav class="flex-1 overflow-y-auto py-4 px-3 space-y-0.5 dark-nav-scrollbar">
             <div v-for="group in visibleGroups" :key="group.label">
                 <!-- Section Label (for non-dashboard groups) -->
                 <p
                     v-if="group.label !== 'common.dashboard' && !isCollapsed"
-                    class="px-3 pt-4 pb-1 text-[10px] font-bold uppercase tracking-widest text-slate-400"
+                    :class="['px-3 pt-4 pb-1', layoutTheme.sidebar.groupLabel]"
                 >
                     {{ $t(group.label) }}
                 </p>
@@ -69,7 +78,7 @@
                     "
                     class="pt-3 pb-1 flex justify-center"
                 >
-                    <div class="h-px w-8 bg-slate-200"></div>
+                    <div :class="['h-px w-8', layoutTheme.sidebar.groupDivider]"></div>
                 </div>
 
                 <!-- Dashboard Direct Link -->
@@ -77,13 +86,13 @@
                     v-if="group.label === 'common.dashboard'"
                     to="/dashboard"
                     :class="[
-                        'flex items-center gap-3 rounded-xl py-2.5 text-sm font-semibold transition-all duration-200 group relative',
+                        'flex items-center gap-3 py-2.5 text-sm font-semibold transition-all duration-200 group relative',
                         isCollapsed
                             ? 'justify-center px-0 mx-auto w-10 h-10'
                             : 'px-3',
                         route.path === '/dashboard'
-                            ? 'bg-slate-900 text-white shadow-xs'
-                            : 'text-slate-600 hover:bg-slate-100/80 hover:text-slate-900',
+                            ? layoutTheme.sidebar.linkActive
+                            : layoutTheme.sidebar.link,
                     ]"
                     @click="$emit('update:modelValue', false)"
                 >
@@ -106,13 +115,13 @@
                     v-if="group.label !== 'common.dashboard'"
                     @click="toggleGroup(group.label)"
                     :class="[
-                        'w-full flex items-center gap-3 rounded-xl py-2.5 text-sm font-semibold transition-all duration-200',
+                        'w-full flex items-center gap-3 py-2.5 text-sm font-semibold transition-all duration-200',
                         isCollapsed
                             ? 'justify-center px-0'
                             : 'px-3 justify-between',
                         isGroupOpen(group.label)
-                            ? 'text-slate-800'
-                            : 'text-slate-400 hover:text-slate-700 hover:bg-slate-50',
+                            ? layoutTheme.sidebar.groupToggleOpen
+                            : layoutTheme.sidebar.groupToggle,
                     ]"
                 >
                     <div class="flex items-center gap-3">
@@ -151,15 +160,15 @@
                         :href="item.external ? item.to : undefined"
                         :target="item.external ? '_blank' : undefined"
                         :class="[
-                            'flex items-center gap-3 rounded-xl py-2.5 text-sm font-medium transition-all duration-200 group relative',
+                            'flex items-center gap-3 py-2.5 text-sm font-medium transition-all duration-200 group relative',
                             isCollapsed
                                 ? 'justify-center px-0 w-10 h-10 mx-auto'
                                 : 'px-3',
                             !item.external &&
                             (route.path === item.to ||
                                 route.path.startsWith(item.to + '/'))
-                                ? 'bg-slate-900 text-white shadow-xs'
-                                : 'text-slate-600 hover:bg-slate-100/80 hover:text-slate-900',
+                                ? layoutTheme.sidebar.linkActive
+                                : layoutTheme.sidebar.link,
                         ]"
                         @click="
                             item.external
@@ -185,10 +194,10 @@
         </nav>
 
         <!-- Footer: User Card -->
-        <div class="shrink-0 border-t border-slate-200/80 p-3">
+        <div :class="['shrink-0 p-3', layoutTheme.sidebar.footer]">
             <div
                 v-if="!isCollapsed"
-                class="flex items-center gap-3 p-2 rounded-xl hover:bg-slate-50 transition-colors cursor-pointer"
+                :class="['flex items-center gap-3 p-2 transition-colors cursor-pointer', layoutTheme.sidebar.footerCard]"
             >
                 <img
                     :src="
@@ -196,16 +205,22 @@
                         `https://ui-avatars.com/api/?name=${authStore.user?.attributes?.name || 'Admin'}&background=f97316&color=fff&size=64`
                     "
                     alt="User"
-                    class="w-9 h-9 rounded-full border-2 border-orange-100"
+                    class="w-9 h-9 rounded-full border-2 border-orange-500/40"
                 />
                 <div class="flex-1 overflow-hidden">
                     <p
-                        class="text-sm font-semibold text-slate-800 truncate leading-tight"
+                        :class="[
+                            'text-sm truncate leading-tight',
+                            layoutTheme.sidebar.footerName
+                        ]"
                     >
                         {{ authStore.user?.attributes?.name || "Admin" }}
                     </p>
                     <p
-                        class="text-[11px] text-slate-400 font-bold capitalize leading-tight"
+                        :class="[
+                            'text-[11px] capitalize leading-tight',
+                            layoutTheme.sidebar.footerRole
+                        ]"
                     >
                         {{
                             authStore.user?.attributes?.role || "Administrator"
@@ -214,7 +229,7 @@
                 </div>
                 <button
                     @click="toggleUserMenu"
-                    class="p-1 rounded-lg hover:bg-slate-100 text-slate-400 transition-colors"
+                    :class="['p-1 transition-colors', layoutTheme.sidebar.footerMenuBtn]"
                 >
                     <i class="pi pi-ellipsis-v text-sm"></i>
                 </button>
@@ -226,7 +241,7 @@
                         `https://ui-avatars.com/api/?name=${authStore.user?.attributes?.name || 'Admin'}&background=f97316&color=fff&size=64`
                     "
                     alt="User"
-                    class="w-9 h-9 rounded-full border-2 border-orange-100 cursor-pointer"
+                    class="w-9 h-9 rounded-full border-2 border-orange-500/40 cursor-pointer"
                     @click="toggleUserMenu"
                 />
             </div>
@@ -234,7 +249,7 @@
                 ref="userMenu"
                 :model="userMenuItems"
                 popup
-                class="!rounded-xl !shadow-xl !border-slate-100"
+                class="!rounded-xl !shadow-xl !border-slate-800 !bg-slate-900"
             />
         </div>
     </aside>
@@ -245,6 +260,7 @@ import { computed, ref, onMounted, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { useAuthStore } from "@/stores/auth";
 import { useI18n } from "vue-i18n";
+import { layoutTheme } from "./layoutTheme";
 import Menu from "primevue/menu";
 
 const props = defineProps({

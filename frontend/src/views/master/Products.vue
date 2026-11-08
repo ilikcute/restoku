@@ -6,13 +6,13 @@
         <div class="flex items-center gap-2">
           <AppButton variant="secondary" label="Template" icon="pi pi-download" class="!px-3 !py-1.5 !text-xs !h-9"
             @click="downloadTemplate" />
-          <AppButton variant="secondary" label="Export" icon="pi pi-file-excel" class="!px-3 !py-1.5 !text-xs !h-9 !text-emerald-700"
+          <AppButton variant="secondary" label="Export" icon="pi pi-file-excel" class="!px-3 !py-1.5 !text-xs !h-9 !text-emerald-400"
             @click="exportProducts" />
           <AppButton variant="secondary" label="Import" icon="pi pi-upload" class="!px-4 !py-1.5 !text-xs !h-9"
             @click="$refs.fileInput.click()" :loading="importing" />
           <input type="file" ref="fileInput" class="hidden" accept=".xlsx,.xls,.csv" @change="handleImport" />
         </div>
-        <div class="hidden lg:block h-8 w-px bg-slate-200"></div>
+        <div class="hidden lg:block h-8 w-px bg-slate-700"></div>
         <AppButton :label="`${$t('common.add')} ${$t('sidebar.products')}`" icon="pi pi-plus" @click="openCreate" />
       </div>
     </template>
