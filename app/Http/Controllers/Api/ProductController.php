@@ -5,9 +5,11 @@ namespace App\Http\Controllers\Api;
 use App\Http\Requests\Api\Master\Product\StoreProductRequest;
 use App\Http\Requests\Api\Master\Product\UpdateProductRequest;
 use App\Http\Resources\Api\Master\ProductResource;
-use App\Interfaces\ProductRepositoryInterface;
 use App\Models\Product;
+use App\Repositories\ProductRepository;
 use App\Services\ImageService;
+use App\Services\ProductExportService;
+use App\Services\ProductImportService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -17,8 +19,8 @@ class ProductController extends BaseApiController
 {
     public function __construct(
         protected ImageService $imageService,
-        protected ProductRepositoryInterface $productRepository,
-        protected \App\Services\ProductExportService $exportService
+        protected ProductRepository $productRepository,
+        protected ProductExportService $exportService
     ) {}
 
     public function index(Request $request)
@@ -87,7 +89,7 @@ class ProductController extends BaseApiController
             $validated['image'] = $path;
         }
 
-        if (isset($validated['name'])) {
+        if (isset($validated['name']) && $validated['name'] !== $product->name) {
             $validated['slug'] = Str::slug($validated['name']).'-'.rand(1000, 9999);
         }
 
@@ -118,16 +120,16 @@ class ProductController extends BaseApiController
     public function export(Request $request)
     {
         $writer = $this->exportService->export($request->user()->tenant_id);
-        
-        return response()->streamDownload(function() use ($writer) {
+
+        return response()->streamDownload(function () use ($writer) {
             $writer->save('php://output');
-        }, 'products_export_' . date('Y-m-d') . '.xlsx');
+        }, 'products_export_'.date('Y-m-d').'.xlsx');
     }
 
     public function downloadTemplate()
     {
         $writer = $this->exportService->downloadTemplate();
-        
+
         return response()->streamDownload(function () use ($writer) {
             $writer->save('php://output');
         }, 'template_import_produk.xlsx', [
@@ -135,7 +137,7 @@ class ProductController extends BaseApiController
         ]);
     }
 
-    public function import(Request $request, \App\Services\ProductImportService $importService)
+    public function import(Request $request, ProductImportService $importService)
     {
         $request->validate([
             'file' => 'required|mimes:xlsx,xls,csv,txt|max:2048',

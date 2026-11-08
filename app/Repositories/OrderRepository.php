@@ -3,7 +3,6 @@
 namespace App\Repositories;
 
 use App\Events\OrderCreated;
-use App\Interfaces\OrderRepositoryInterface;
 use App\Models\Customer;
 use App\Models\Order;
 use App\Models\PendingOrder;
@@ -15,7 +14,7 @@ use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
-class OrderRepository implements OrderRepositoryInterface
+class OrderRepository
 {
     public function __construct(
         protected InventoryService $inventoryService,
@@ -167,12 +166,14 @@ class OrderRepository implements OrderRepositoryInterface
                     $shift->increment('non_cash_sales', $nonCashAmount);
                 }
 
-                try {
-                    $this->printerService->printOrder($order);
-                    $this->printerService->printKitchenReceipt($order);
-                } catch (\Exception $e) {
-                    \Log::warning('Printing failed on checkout: '.$e->getMessage());
-                }
+                DB::afterCommit(function () use ($order) {
+                    try {
+                        $this->printerService->printOrder($order);
+                        $this->printerService->printKitchenReceipt($order);
+                    } catch (\Exception $e) {
+                        \Log::warning('Printing failed on checkout: '.$e->getMessage());
+                    }
+                });
 
                 $order->load(['items.product', 'user', 'shift']);
                 event(new OrderCreated($order));

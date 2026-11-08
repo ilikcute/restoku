@@ -2,11 +2,11 @@
 
 namespace App\Repositories;
 
-use App\Interfaces\RoleRepositoryInterface;
-use Spatie\Permission\Models\Role;
 use Illuminate\Support\Facades\DB;
+use Spatie\Permission\Models\Role;
+use Spatie\Permission\PermissionRegistrar;
 
-class RoleRepository implements RoleRepositoryInterface
+class RoleRepository
 {
     public function getAll()
     {
@@ -35,7 +35,12 @@ class RoleRepository implements RoleRepositoryInterface
     {
         return DB::transaction(function () use ($id, $data) {
             $role = Role::findOrFail($id);
-            
+
+            // shortcut: Spatie roles are global across tenants; protect system role identities
+            if (in_array($role->name, ['admin', 'manager', 'cashier']) && isset($data['name']) && $data['name'] !== $role->name) {
+                throw new \Exception('Cannot rename system roles.');
+            }
+
             if (isset($data['name'])) {
                 $role->name = $data['name'];
                 $role->save();
@@ -46,7 +51,7 @@ class RoleRepository implements RoleRepositoryInterface
             }
 
             // Clear permission cache
-            app()->make(\Spatie\Permission\PermissionRegistrar::class)->forgetCachedPermissions();
+            app()->make(PermissionRegistrar::class)->forgetCachedPermissions();
 
             return $role;
         });
@@ -55,7 +60,7 @@ class RoleRepository implements RoleRepositoryInterface
     public function delete(int $id)
     {
         $role = Role::findOrFail($id);
-        
+
         if (in_array($role->name, ['admin', 'manager', 'cashier'])) {
             throw new \Exception('Cannot delete system roles.');
         }

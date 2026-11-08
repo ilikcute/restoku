@@ -2,12 +2,11 @@
 
 namespace App\Repositories;
 
-use App\Interfaces\ProfileRepositoryInterface;
 use App\Models\User;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 
-class ProfileRepository implements ProfileRepositoryInterface
+class ProfileRepository
 {
     public function getProfile(User $user): User
     {

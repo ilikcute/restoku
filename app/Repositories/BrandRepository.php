@@ -2,10 +2,9 @@
 
 namespace App\Repositories;
 
-use App\Interfaces\BrandRepositoryInterface;
 use App\Models\Brand;
 
-class BrandRepository implements BrandRepositoryInterface
+class BrandRepository
 {
     public function getAllByTenant(int $tenantId, ?string $search = null, ?int $perPage = null)
     {

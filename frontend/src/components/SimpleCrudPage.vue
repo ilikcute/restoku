@@ -52,13 +52,9 @@
                 <!-- Actions -->
                 <Column :header="$t('common.actions')" class="w-28">
                     <template #body="{ data }">
-                        <div class="flex items-center gap-2">
-                            <Button icon="pi pi-pencil" outlined
-                                class="!w-8 !h-8 !p-0 transition-all !text-slate-500 !border-slate-200 hover:!bg-slate-50 hover:!border-slate-200"
-                                @click="openEdit(data)" />
-                            <Button icon="pi pi-trash" outlined
-                                class="!w-8 !h-8 !p-0  transition-all !text-red-500 !border-slate-200 hover:!bg-red-50 hover:!border-slate-200"
-                                @click="remove(data)" />
+                        <div class="flex items-center gap-1.5">
+                            <AppButton variant="table-edit" @click="openEdit(data)" v-tooltip.top="$t('common.edit')" />
+                            <AppButton variant="table-delete" @click="remove(data)" v-tooltip.top="$t('common.delete')" />
                         </div>
                     </template>
                 </Column>
@@ -79,21 +75,21 @@
 
                     <!-- Input variants -->
                     <InputText v-if="field.type === 'number'" v-model.number="form[field.key]" type="number"
-                        class="w-full rounded-2xl bg-slate-50 border border-slate-200 focus:border-emerald-500 focus:ring-4 focus:ring-emerald-100 transition-all px-5 py-3.5 text-slate-700"
+                        class="w-full !rounded-xl !bg-slate-50 !border-slate-200 focus:!border-emerald-500 focus:!ring-4 focus:!ring-emerald-100 transition-all !p-3 text-slate-700"
                         :class="{ 'p-invalid': errors[field.key] }" />
 
                     <Textarea v-else-if="field.type === 'textarea'" v-model="form[field.key]" rows="4"
-                        class="w-full rounded-2xl bg-slate-50 border border-slate-200 focus:border-emerald-500 focus:ring-4 focus:ring-emerald-100 transition-all px-5 py-3.5 text-slate-700"
+                        class="w-full !rounded-xl !bg-slate-50 !border-slate-200 focus:!border-emerald-500 focus:!ring-4 focus:!ring-emerald-100 transition-all !p-3 text-slate-700"
                         :class="{ 'p-invalid': errors[field.key] }" />
 
                     <div v-else-if="field.type === 'checkbox'"
-                        class="flex items-center gap-3 bg-slate-50 border border-slate-100 hover:border-slate-200 px-5 py-4 rounded-2xl transition-all">
+                        class="flex items-center gap-3 bg-slate-50 border border-slate-100 hover:border-slate-200 px-5 py-4 rounded-xl transition-all">
                         <Checkbox v-model="form[field.key]" binary :inputId="field.key" />
                         <label :for="field.key" class="cursor-pointer">{{ field.checkboxLabel || field.label }}</label>
                     </div>
 
                     <InputText v-else v-model="form[field.key]"
-                        class="w-full rounded-2xl bg-slate-50 border border-slate-200 focus:border-emerald-500 focus:ring-4 focus:ring-emerald-100 transition-all px-5 py-3.5 text-slate-700"
+                        class="w-full !rounded-xl !bg-slate-50 !border-slate-200 focus:!border-emerald-500 focus:!ring-4 focus:!ring-emerald-100 transition-all !p-3 text-slate-700"
                         :class="{ 'p-invalid': errors[field.key] }" />
 
                     <small v-if="errors[field.key]" class="text-red-500 text-xs font-medium ml-1 mt-1 block">
@@ -103,7 +99,7 @@
 
                 <!-- Active Toggle -->
                 <div
-                    class="flex items-center gap-3 bg-slate-50 border border-slate-100 hover:border-slate-200 px-5 py-4 rounded-2xl transition-all">
+                    class="flex items-center gap-3 bg-slate-50 border border-slate-100 hover:border-slate-200 px-5 py-4 rounded-xl transition-all">
                     <Checkbox v-model="form.is_active" binary inputId="activeField" />
                     <label for="activeField" class="cursor-pointer font-medium">
                         {{ $t("common.active") }}
@@ -113,10 +109,9 @@
 
             <template #footer>
                 <div class="flex gap-3">
-                    <Button :label="$t('common.cancel')" text class="!rounded-3xl !text-slate-500 hover:!bg-slate-100"
+                    <AppButton variant="dialog-cancel" :label="$t('common.cancel')"
                         @click="dialogOpen = false" />
-                    <Button :label="$t('common.save')" icon="pi pi-check" :loading="saving"
-                        class="!rounded-3xl !h-12 !px-8 !bg-emerald-600 !border-none shadow-lg shadow-emerald-500/25 font-semibold"
+                    <AppButton variant="dialog-save" :label="$t('common.save')" icon="pi pi-check" :loading="saving"
                         @click="save" />
                 </div>
             </template>

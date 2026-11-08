@@ -2,14 +2,13 @@
 
 namespace App\Repositories;
 
-use App\Interfaces\PurchaseRepositoryInterface;
 use App\Models\Product;
 use App\Models\Purchase;
 use App\Services\InventoryService;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
-class PurchaseRepository implements PurchaseRepositoryInterface
+class PurchaseRepository
 {
     protected InventoryService $inventoryService;
 

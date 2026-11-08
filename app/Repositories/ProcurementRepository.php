@@ -2,13 +2,12 @@
 
 namespace App\Repositories;
 
-use App\Interfaces\ProcurementRepositoryInterface;
 use App\Models\OrderItem;
 use App\Models\Product;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 
-class ProcurementRepository implements ProcurementRepositoryInterface
+class ProcurementRepository
 {
     public function getRecommendations(int $tenantId, int $days)
     {

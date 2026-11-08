@@ -2,16 +2,18 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Http\Requests\Api\Master\Promotion\StorePromotionRequest;
+use App\Http\Requests\Api\Master\Promotion\UpdatePromotionRequest;
 use App\Http\Resources\PromotionResource;
-use App\Interfaces\PromotionRepositoryInterface;
 use App\Models\Promotion;
+use App\Repositories\PromotionRepository;
 use Illuminate\Http\Request;
 
 class PromotionController extends BaseApiController
 {
-    protected PromotionRepositoryInterface $promotionRepository;
+    protected PromotionRepository $promotionRepository;
 
-    public function __construct(PromotionRepositoryInterface $promotionRepository)
+    public function __construct(PromotionRepository $promotionRepository)
     {
         $this->promotionRepository = $promotionRepository;
     }
@@ -30,7 +32,7 @@ class PromotionController extends BaseApiController
     /**
      * Store a newly created promotion.
      */
-    public function store(\App\Http\Requests\Api\Master\Promotion\StorePromotionRequest $request)
+    public function store(StorePromotionRequest $request)
     {
         $validated = $request->validated();
         $validated['tenant_id'] = $request->user()->tenant_id;
@@ -42,7 +44,7 @@ class PromotionController extends BaseApiController
     /**
      * Update the specified promotion.
      */
-    public function update(\App\Http\Requests\Api\Master\Promotion\UpdatePromotionRequest $request, Promotion $promotion)
+    public function update(UpdatePromotionRequest $request, Promotion $promotion)
     {
         $this->authorizeTenant($promotion);
 

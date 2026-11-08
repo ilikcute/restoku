@@ -2,19 +2,21 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Http\Requests\Api\Finance\Account\StoreAccountRequest;
+use App\Http\Requests\Api\Finance\Account\UpdateAccountRequest;
 use App\Http\Requests\Api\Finance\Transaction\StoreFinancialTransactionRequest;
 use App\Http\Resources\Api\Finance\AccountResource;
 use App\Http\Resources\Api\Finance\CategoryResource;
 use App\Http\Resources\Api\Finance\TransactionResource;
-use App\Interfaces\FinancialRepositoryInterface;
 use App\Models\Account;
+use App\Repositories\FinancialRepository;
 use Illuminate\Http\Request;
 
 class FinancialController extends BaseApiController
 {
-    protected FinancialRepositoryInterface $financialRepository;
+    protected FinancialRepository $financialRepository;
 
-    public function __construct(FinancialRepositoryInterface $financialRepository)
+    public function __construct(FinancialRepository $financialRepository)
     {
         $this->financialRepository = $financialRepository;
     }
@@ -58,14 +60,14 @@ class FinancialController extends BaseApiController
         return $this->successResponse(CategoryResource::collection($categories));
     }
 
-    public function storeAccount(\App\Http\Requests\Api\Finance\Account\StoreAccountRequest $request)
+    public function storeAccount(StoreAccountRequest $request)
     {
         $account = $this->financialRepository->storeAccount($request->user()->tenant_id, $request->validated());
 
         return $this->successResponse(new AccountResource($account), 'Akun berhasil dibuat.', 201);
     }
 
-    public function updateAccount(\App\Http\Requests\Api\Finance\Account\UpdateAccountRequest $request, Account $account)
+    public function updateAccount(UpdateAccountRequest $request, Account $account)
     {
         $this->authorizeTenant($account);
 

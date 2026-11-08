@@ -409,6 +409,7 @@ class ExcelImportService
 
         $importedCount = 0;
         $totalBatchAmount = 0.0;
+        $cachedProducts = Product::where('tenant_id', $tenantId)->get()->keyBy('name');
 
         DB::beginTransaction();
         try {
@@ -449,9 +450,7 @@ class ExcelImportService
                 ]);
 
                 foreach ($tempOrder->items as $tempItem) {
-                    $product = Product::where('tenant_id', $tenantId)
-                        ->where('name', $tempItem->product_name)
-                        ->first();
+                    $product = $cachedProducts->get($tempItem->product_name);
 
                     if (! $product) {
                         $product = Product::create([
@@ -463,6 +462,7 @@ class ExcelImportService
                             'service_charge_rate' => 1,
                             'is_active' => true,
                         ]);
+                        $cachedProducts->put($tempItem->product_name, $product);
                     }
 
                     OrderItem::create([

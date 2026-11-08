@@ -3,8 +3,8 @@
 namespace App\Services\Auth;
 
 use App\Enums\UserRole;
-use App\Interfaces\AuthRepositoryInterface;
 use App\Models\User;
+use App\Repositories\AuthRepository;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Password;
@@ -14,7 +14,7 @@ use Illuminate\Validation\ValidationException;
 class AuthService
 {
     public function __construct(
-        protected AuthRepositoryInterface $authRepository
+        protected AuthRepository $authRepository
     ) {}
 
     /**

@@ -4,9 +4,9 @@ namespace Tests\Feature;
 
 use App\Models\Tenant;
 use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
 
@@ -17,11 +17,11 @@ beforeEach(function () {
     Permission::findOrCreate('view-dashboard', $guard);
     Permission::findOrCreate('view-master-data', $guard);
     Permission::findOrCreate('view-products', $guard);
-    
+
     $this->admin = User::factory()->admin()->create(['tenant_id' => $this->tenant->id]);
     $this->admin->assignRole(Role::findOrCreate('admin', $guard));
     $this->admin->givePermissionTo('manage-roles');
-    
+
     $this->cashier = User::factory()->cashier()->create(['tenant_id' => $this->tenant->id]);
     $this->cashier->assignRole(Role::findOrCreate('cashier', $guard));
 });
@@ -34,8 +34,8 @@ test('admin can list roles', function () {
         ->assertJsonStructure([
             'status',
             'data' => [
-                '*' => ['id', 'name', 'permissions']
-            ]
+                '*' => ['id', 'name', 'permissions'],
+            ],
         ]);
 });
 
@@ -49,7 +49,7 @@ test('cashier cannot list roles', function () {
 test('admin can create a new role', function () {
     $roleData = [
         'name' => 'supervisor',
-        'permissions' => ['view-dashboard', 'view-products']
+        'permissions' => ['view-dashboard', 'view-products'],
     ];
 
     $response = $this->actingAs($this->admin, 'sanctum')
@@ -57,7 +57,7 @@ test('admin can create a new role', function () {
 
     $response->assertCreated();
     $this->assertDatabaseHas('roles', ['name' => 'supervisor']);
-    
+
     $role = Role::findByName('supervisor', 'web');
     expect($role->hasPermissionTo('view-dashboard'))->toBeTrue();
     expect($role->hasPermissionTo('view-products'))->toBeTrue();
@@ -65,9 +65,9 @@ test('admin can create a new role', function () {
 
 test('admin can update role permissions', function () {
     $role = Role::create(['name' => 'editor']);
-    
+
     $updateData = [
-        'permissions' => ['view-master-data']
+        'permissions' => ['view-master-data'],
     ];
 
     $response = $this->actingAs($this->admin, 'sanctum')

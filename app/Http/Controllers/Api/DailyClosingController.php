@@ -4,16 +4,16 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Requests\Api\Finance\Closing\StoreDailyClosingRequest;
 use App\Http\Resources\Api\Finance\DailyClosingResource;
-use App\Interfaces\DailyClosingRepositoryInterface;
 use App\Models\DailyClosing;
+use App\Repositories\DailyClosingRepository;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 
 class DailyClosingController extends BaseApiController
 {
-    protected DailyClosingRepositoryInterface $dailyClosingRepository;
+    protected DailyClosingRepository $dailyClosingRepository;
 
-    public function __construct(DailyClosingRepositoryInterface $dailyClosingRepository)
+    public function __construct(DailyClosingRepository $dailyClosingRepository)
     {
         $this->dailyClosingRepository = $dailyClosingRepository;
     }

@@ -14,7 +14,7 @@ class UpdateRoleRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'name' => 'nullable|string|unique:roles,name,' . $this->route('role')->id,
+            'name' => 'nullable|string|unique:roles,name,'.$this->route('role')->id,
             'permissions' => 'required|array',
             'permissions.*' => 'string|exists:permissions,name',
         ];

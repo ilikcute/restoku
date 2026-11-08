@@ -2,19 +2,18 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Http\Requests\Api\Finance\Return\SearchTransactionRequest;
 use App\Http\Requests\Api\Finance\Return\StoreOrderReturnRequest;
 use App\Http\Requests\Api\Finance\Return\StorePurchaseReturnRequest;
 use App\Http\Resources\Api\Transactions\OrderResource;
 use App\Http\Resources\Api\Transactions\PurchaseResource;
-use App\Interfaces\ReturnRepositoryInterface;
-use Exception;
-use Illuminate\Http\Request;
+use App\Repositories\ReturnRepository;
 
 class ReturnController extends BaseApiController
 {
-    protected ReturnRepositoryInterface $returnRepository;
+    protected ReturnRepository $returnRepository;
 
-    public function __construct(ReturnRepositoryInterface $returnRepository)
+    public function __construct(ReturnRepository $returnRepository)
     {
         $this->returnRepository = $returnRepository;
     }
@@ -60,7 +59,7 @@ class ReturnController extends BaseApiController
     /**
      * Search for a transaction by number (Order or Purchase).
      */
-    public function search(\App\Http\Requests\Api\Finance\Return\SearchTransactionRequest $request)
+    public function search(SearchTransactionRequest $request)
     {
         $data = $this->returnRepository->searchTransaction(
             $request->user()->tenant_id,

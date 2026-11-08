@@ -3,13 +3,14 @@
 namespace Database\Factories;
 
 use App\Models\Category;
+use App\Models\Product;
 use App\Models\Tenant;
 use App\Models\Unit;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Str;
 
 /**
- * @extends \Illuminate\Database\Eloquent\Factories\Factory<\App\Models\Product>
+ * @extends Factory<Product>
  */
 class ProductFactory extends Factory
 {
@@ -22,11 +23,12 @@ class ProductFactory extends Factory
     {
         $name = $this->faker->words(3, true);
         $costPrice = $this->faker->numberBetween(5000, 50000);
+
         return [
             'tenant_id' => Tenant::factory(),
             'category_id' => Category::factory(),
             'unit_id' => Unit::factory(),
-            'code' => 'PRD-' . strtoupper($this->faker->unique()->bothify('??###')),
+            'code' => 'PRD-'.strtoupper($this->faker->unique()->bothify('??###')),
             'name' => $name,
             'brand_name' => $this->faker->company(),
             'short_name' => Str::limit($name, 20),

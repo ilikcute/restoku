@@ -1,8 +1,8 @@
 <?php
 
-use App\Interfaces\ReportRepositoryInterface;
 use App\Models\Tenant;
 use App\Models\User;
+use App\Repositories\ReportRepository;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Collection;
 use Spatie\Permission\Models\Permission;
@@ -15,7 +15,7 @@ test('export excel does not expose internal exception details', function () {
     Permission::findOrCreate('view-reports');
     $user->givePermissionTo('view-reports');
 
-    $this->app->bind(ReportRepositoryInterface::class, fn () => new class implements ReportRepositoryInterface
+    $this->app->bind(ReportRepository::class, fn () => new class extends ReportRepository
     {
         public function getReportData(int $tenantId, string $startDate, string $endDate): array
         {

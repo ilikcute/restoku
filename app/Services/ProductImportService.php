@@ -7,6 +7,7 @@ use App\Models\Product;
 use App\Models\Unit;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 
@@ -20,7 +21,7 @@ class ProductImportService
 
         // Assume first row is header
         $header = array_shift($rows);
-        
+
         // Basic mapping index (case insensitive)
         $mapping = $this->getMapping($header);
 
@@ -29,16 +30,22 @@ class ProductImportService
 
         foreach ($rows as $index => $row) {
             // Skip empty rows
-            if (empty(array_filter($row))) continue;
+            if (empty(array_filter($row))) {
+                continue;
+            }
 
             try {
                 DB::transaction(function () use ($row, $mapping, $tenantId, &$imported) {
                     $name = $this->getValue($row, $mapping, 'name');
                     $codeRaw = $this->getValue($row, $mapping, 'code');
                     $code = $codeRaw ? (string) intval($codeRaw) : null;
-                    if ($code === '0' && $codeRaw !== '0') $code = trim((string)$codeRaw);
-                    
-                    if (!$name) throw new \Exception("Nama produk wajib diisi");
+                    if ($code === '0' && $codeRaw !== '0') {
+                        $code = trim((string) $codeRaw);
+                    }
+
+                    if (! $name) {
+                        throw new \Exception('Nama produk wajib diisi');
+                    }
 
                     // Handle Category
                     $categoryName = trim($this->getValue($row, $mapping, 'category_id') ?: ($this->getValue($row, $mapping, 'category') ?: 'Uncategorized'));
@@ -60,17 +67,19 @@ class ProductImportService
                         'category_id' => $category->id,
                         'unit_id' => $unit->id,
                         'name' => $name,
-                        'slug' => Str::slug($name) . '-' . rand(1000, 9999),
+                        'slug' => Str::slug($name).'-'.rand(1000, 9999),
                         'is_active' => true,
                     ];
 
                     // Map all other columns found in the file
                     $skipColumns = ['id', 'tenant_id', 'code', 'category_id', 'unit_id', 'name', 'slug', 'created_at', 'updated_at', 'deleted_at'];
-                    $productColumns = \Illuminate\Support\Facades\Schema::getColumnListing('products');
-                    
+                    $productColumns = Schema::getColumnListing('products');
+
                     foreach ($productColumns as $col) {
-                        if (in_array($col, $skipColumns)) continue;
-                        
+                        if (in_array($col, $skipColumns)) {
+                            continue;
+                        }
+
                         $val = $this->getValue($row, $mapping, $col);
                         if ($val !== null) {
                             // Basic cleaning for numeric/price fields
@@ -93,21 +102,21 @@ class ProductImportService
                     $imported++;
                 });
             } catch (\Exception $e) {
-                $errors[] = "Baris " . ($index + 2) . ": " . $e->getMessage();
+                $errors[] = 'Baris '.($index + 2).': '.$e->getMessage();
             }
         }
 
         return [
             'success_count' => $imported,
-            'errors' => $errors
+            'errors' => $errors,
         ];
     }
 
     private function getMapping(array $header): array
     {
         $map = [];
-        $productColumns = \Illuminate\Support\Facades\Schema::getColumnListing('products');
-        
+        $productColumns = Schema::getColumnListing('products');
+
         // Define aliases for main columns
         $aliases = [
             'code' => ['kode', 'code', 'sku'],
@@ -118,12 +127,13 @@ class ProductImportService
 
         foreach ($header as $index => $label) {
             $label = strtolower(trim($label));
-            
+
             // Check aliases first
             foreach ($aliases as $key => $aliasList) {
                 foreach ($aliasList as $alias) {
                     if ($label === strtolower($alias)) {
                         $map[$key] = $index;
+
                         continue 2;
                     }
                 }

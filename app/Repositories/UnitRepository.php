@@ -2,10 +2,9 @@
 
 namespace App\Repositories;
 
-use App\Interfaces\UnitRepositoryInterface;
 use App\Models\Unit;
 
-class UnitRepository implements UnitRepositoryInterface
+class UnitRepository
 {
     public function getAllByTenant(int $tenantId, ?string $search = null, ?int $perPage = null)
     {

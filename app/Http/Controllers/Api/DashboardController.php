@@ -2,14 +2,14 @@
 
 namespace App\Http\Controllers\Api;
 
-use App\Interfaces\DashboardRepositoryInterface;
+use App\Repositories\DashboardRepository;
 use Illuminate\Http\Request;
 
 class DashboardController extends BaseApiController
 {
-    protected DashboardRepositoryInterface $dashboardRepository;
+    protected DashboardRepository $dashboardRepository;
 
-    public function __construct(DashboardRepositoryInterface $dashboardRepository)
+    public function __construct(DashboardRepository $dashboardRepository)
     {
         $this->dashboardRepository = $dashboardRepository;
     }

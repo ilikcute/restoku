@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 class PendingOrder extends Model
 {
     use HasFactory;
+
     protected $fillable = [
         'token',
         'tenant_id',

@@ -244,9 +244,8 @@ class OrderService
             ->first();
 
         $nextNumber = 1;
-        if ($lastOrder) {
-            $lastNumber = (int) str_replace($datePrefix, '', $lastOrder->order_number);
-            $nextNumber = $lastNumber + 1;
+        if ($lastOrder && preg_match('/(\d+)$/', $lastOrder->order_number, $matches)) {
+            $nextNumber = ((int) $matches[1]) + 1;
         }
 
         return $datePrefix.str_pad($nextNumber, 4, '0', STR_PAD_LEFT);

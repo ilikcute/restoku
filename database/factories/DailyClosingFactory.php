@@ -2,12 +2,13 @@
 
 namespace Database\Factories;
 
+use App\Models\DailyClosing;
 use App\Models\Tenant;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
- * @extends \Illuminate\Database\Eloquent\Factories\Factory<\App\Models\DailyClosing>
+ * @extends Factory<DailyClosing>
  */
 class DailyClosingFactory extends Factory
 {
@@ -20,7 +21,7 @@ class DailyClosingFactory extends Factory
     {
         $revenue = $this->faker->numberBetween(1000000, 5000000);
         $expense = $this->faker->numberBetween(100000, 500000);
-        
+
         return [
             'tenant_id' => Tenant::factory(),
             'user_id' => User::factory(),

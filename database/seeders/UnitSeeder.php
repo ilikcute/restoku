@@ -11,11 +11,13 @@ class UnitSeeder extends Seeder
     public function run(): void
     {
         $tenant = Tenant::where('slug', 'tokoredjeki')->first();
-        if (!$tenant) {
+        if (! $tenant) {
             $tenant = Tenant::first();
         }
 
-        if (!$tenant) return;
+        if (! $tenant) {
+            return;
+        }
 
         $units = [
             ['name' => 'Pcs', 'short_name' => 'pcs'],

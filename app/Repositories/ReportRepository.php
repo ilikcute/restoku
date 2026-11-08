@@ -2,7 +2,6 @@
 
 namespace App\Repositories;
 
-use App\Interfaces\ReportRepositoryInterface;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Product;
@@ -13,7 +12,7 @@ use Carbon\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
-class ReportRepository implements ReportRepositoryInterface
+class ReportRepository
 {
     public function getReportData(int $tenantId, string $startDate, string $endDate): array
     {
@@ -23,7 +22,7 @@ class ReportRepository implements ReportRepositoryInterface
             ->selectRaw('
                 COUNT(*) as total_orders,
                 SUM(total_amount) as gross_sales,
-                SUM(subtotal) as net_sales,
+                SUM(COALESCE(subtotal, 0) - COALESCE(discount_amount, 0)) as net_sales,
                 SUM(tax_amount) as total_tax,
                 SUM(service_charge) as total_service,
                 SUM(discount_amount) as total_discount,

@@ -207,9 +207,9 @@
               </Column>
               <Column header="Aksi" class="text-center w-24">
                 <template #body="{ data }">
-                  <div class="flex justify-center gap-1">
-                    <Button icon="pi pi-info-circle" severity="info" text rounded size="small" @click="showDetail(data)" />
-                    <Button icon="pi pi-print" text rounded severity="secondary" size="small" @click="printShiftReport(data.id)" />
+                  <div class="flex justify-center gap-1.5">
+                    <AppButton variant="table-view" icon="pi pi-info-circle" @click="showDetail(data)" v-tooltip.top="'Detail'" />
+                    <AppButton variant="table-print" @click="printShiftReport(data.id)" v-tooltip.top="'Cetak'" />
                   </div>
                 </template>
               </Column>

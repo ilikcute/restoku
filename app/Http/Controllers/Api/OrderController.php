@@ -4,9 +4,9 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Requests\Api\Transactions\Order\StoreOrderRequest;
 use App\Http\Resources\Api\Transactions\OrderResource;
-use App\Interfaces\OrderRepositoryInterface;
 use App\Models\Order;
 use App\Models\Shift;
+use App\Repositories\OrderRepository;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
@@ -15,7 +15,7 @@ use Illuminate\Routing\Controllers\Middleware;
 class OrderController extends BaseApiController implements HasMiddleware
 {
     public function __construct(
-        protected OrderRepositoryInterface $orderRepository
+        protected OrderRepository $orderRepository
     ) {}
 
     public static function middleware(): array

@@ -2,12 +2,11 @@
 
 namespace App\Repositories;
 
-use App\Interfaces\ReturnRepositoryInterface;
 use App\Models\Order;
 use App\Models\Purchase;
 use App\Services\InventoryService;
 
-class ReturnRepository implements ReturnRepositoryInterface
+class ReturnRepository
 {
     protected InventoryService $inventoryService;
 

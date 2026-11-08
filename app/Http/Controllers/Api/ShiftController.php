@@ -5,16 +5,16 @@ namespace App\Http\Controllers\Api;
 use App\Http\Requests\Api\Transactions\Shift\CloseShiftRequest;
 use App\Http\Requests\Api\Transactions\Shift\OpenShiftRequest;
 use App\Http\Resources\Api\Transactions\ShiftResource;
-use App\Interfaces\ShiftRepositoryInterface;
 use App\Models\Shift;
+use App\Repositories\ShiftRepository;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 
 class ShiftController extends BaseApiController
 {
-    protected ShiftRepositoryInterface $shiftRepository;
+    protected ShiftRepository $shiftRepository;
 
-    public function __construct(ShiftRepositoryInterface $shiftRepository)
+    public function __construct(ShiftRepository $shiftRepository)
     {
         $this->shiftRepository = $shiftRepository;
     }

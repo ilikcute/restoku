@@ -2,13 +2,12 @@
 
 namespace App\Repositories;
 
-use App\Interfaces\DailyClosingRepositoryInterface;
 use App\Models\DailyClosing;
 use App\Models\Order;
 use App\Models\Shift;
 use Illuminate\Support\Facades\DB;
 
-class DailyClosingRepository implements DailyClosingRepositoryInterface
+class DailyClosingRepository
 {
     public function getAllByTenant(int $tenantId, int $perPage = 20)
     {
@@ -32,13 +31,14 @@ class DailyClosingRepository implements DailyClosingRepositoryInterface
                 throw new \Exception("Closing harian untuk tanggal {$closingDate} sudah pernah diproses.");
             }
 
-            // Validate: All shifts for this tenant on this date must be closed
+            // Validate: All shifts for this tenant on or before this date must be closed
             $openShifts = Shift::where('tenant_id', $tenantId)
+                ->whereDate('start_time', '<=', $closingDate)
                 ->where('status', 'open')
                 ->count();
 
             if ($openShifts > 0) {
-                throw new \Exception("Masih ada $openShifts Shift yang belum ditutup. Tutup semua Shift sebelum melakukan Closing Harian.");
+                throw new \Exception("Masih ada $openShifts Shift pada atau sebelum tanggal {$closingDate} yang belum ditutup. Tutup semua Shift sebelum melakukan Closing Harian.");
             }
 
             // Calculate totals for the day from closed Shifts

@@ -6,14 +6,14 @@ use App\Http\Requests\Api\Tenant\UpdateKitchenPrinterSettingsRequest;
 use App\Http\Requests\Api\Tenant\UpdatePrinterSettingsRequest;
 use App\Http\Requests\Api\Tenant\UpdateTenantRequest;
 use App\Http\Resources\Api\TenantResource;
-use App\Interfaces\TenantRepositoryInterface;
+use App\Repositories\TenantRepository;
 use App\Services\PrinterService;
 use Illuminate\Http\Request;
 
 class TenantController extends BaseApiController
 {
     public function __construct(
-        protected TenantRepositoryInterface $tenantRepository
+        protected TenantRepository $tenantRepository
     ) {}
 
     public function show(Request $request)
@@ -26,7 +26,7 @@ class TenantController extends BaseApiController
     public function update(UpdateTenantRequest $request)
     {
         $tenant = $request->user()->tenant;
-        
+
         $data = $request->validated();
         if ($request->hasFile('logo')) {
             $data['logo'] = $request->file('logo');

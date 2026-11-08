@@ -33,10 +33,10 @@
                     <Column header="PIC" field="user.name" />
                     <Column header="" class="w-32 text-center">
                         <template #body="{ data }">
-                            <div class="flex justify-center gap-2">
-                                <Button icon="pi pi-eye" severity="secondary" rounded text @click="viewDetail(data)" />
-                                <Button v-if="data.status !== 'A'" icon="pi pi-pencil" severity="primary" rounded text
-                                    @click="openDialog(data)" />
+                            <div class="flex justify-center gap-1.5">
+                                <AppButton variant="table-view" @click="viewDetail(data)" v-tooltip.top="'Detail'" />
+                                <AppButton v-if="data.status !== 'A'" variant="table-edit"
+                                    @click="openDialog(data)" v-tooltip.top="'Edit'" />
                             </div>
                         </template>
                     </Column>

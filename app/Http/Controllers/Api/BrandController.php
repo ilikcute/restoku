@@ -5,14 +5,14 @@ namespace App\Http\Controllers\Api;
 use App\Http\Requests\Api\Master\Brand\StoreBrandRequest;
 use App\Http\Requests\Api\Master\Brand\UpdateBrandRequest;
 use App\Http\Resources\Api\Master\BrandResource;
-use App\Interfaces\BrandRepositoryInterface;
 use App\Models\Brand;
+use App\Repositories\BrandRepository;
 use Illuminate\Http\Request;
 
 class BrandController extends BaseApiController
 {
     public function __construct(
-        protected BrandRepositoryInterface $brandRepository
+        protected BrandRepository $brandRepository
     ) {}
 
     public function index(Request $request)

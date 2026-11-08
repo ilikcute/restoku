@@ -2,11 +2,11 @@
 
 namespace App\Repositories;
 
-use App\Interfaces\TenantRepositoryInterface;
 use App\Models\Tenant;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 
-class TenantRepository implements TenantRepositoryInterface
+class TenantRepository
 {
     public function find(int $id): ?Tenant
     {
@@ -15,7 +15,7 @@ class TenantRepository implements TenantRepositoryInterface
 
     public function updateProfile(Tenant $tenant, array $data): Tenant
     {
-        if (isset($data['logo']) && $data['logo'] instanceof \Illuminate\Http\UploadedFile) {
+        if (isset($data['logo']) && $data['logo'] instanceof UploadedFile) {
             // Delete old logo
             if ($tenant->logo) {
                 Storage::disk('public')->delete($tenant->logo);

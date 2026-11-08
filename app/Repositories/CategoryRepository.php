@@ -2,16 +2,15 @@
 
 namespace App\Repositories;
 
-use App\Interfaces\CategoryRepositoryInterface;
 use App\Models\Category;
 
-class CategoryRepository implements CategoryRepositoryInterface
+class CategoryRepository
 {
     public function getAllByTenant(int $tenantId, ?string $search = null, ?int $perPage = null)
     {
-        $query = Category::with(['products' => function($query) {
-                $query->select('id', 'category_id');
-            }])
+        $query = Category::with(['products' => function ($query) {
+            $query->select('id', 'category_id');
+        }])
             ->where('tenant_id', $tenantId);
 
         if ($search) {
@@ -48,7 +47,7 @@ class CategoryRepository implements CategoryRepositoryInterface
     public function delete(string $id)
     {
         $category = Category::findOrFail($id);
-        
+
         // Check if category has products
         if ($category->products()->count() > 0) {
             return false; // Cannot delete if has products

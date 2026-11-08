@@ -2,7 +2,6 @@
 
 namespace App\Repositories;
 
-use App\Interfaces\InventoryRepositoryInterface;
 use App\Models\Account;
 use App\Models\ExpenseCategory;
 use App\Models\Order;
@@ -16,7 +15,7 @@ use App\Services\InventoryService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
-class InventoryRepository implements InventoryRepositoryInterface
+class InventoryRepository
 {
     protected InventoryService $inventoryService;
 

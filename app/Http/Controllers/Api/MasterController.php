@@ -6,19 +6,19 @@ use App\Http\Resources\Api\Master\CategoryResource;
 use App\Http\Resources\Api\Master\ProductResource;
 use App\Http\Resources\Api\Master\SupplierResource;
 use App\Http\Resources\Api\Master\UnitResource;
-use App\Interfaces\CategoryRepositoryInterface;
-use App\Interfaces\ProductRepositoryInterface;
-use App\Interfaces\SupplierRepositoryInterface;
-use App\Interfaces\UnitRepositoryInterface;
+use App\Repositories\CategoryRepository;
+use App\Repositories\ProductRepository;
+use App\Repositories\SupplierRepository;
+use App\Repositories\UnitRepository;
 use Illuminate\Http\Request;
 
 class MasterController extends BaseApiController
 {
     public function __construct(
-        protected CategoryRepositoryInterface $categoryRepository,
-        protected UnitRepositoryInterface $unitRepository,
-        protected SupplierRepositoryInterface $supplierRepository,
-        protected ProductRepositoryInterface $productRepository
+        protected CategoryRepository $categoryRepository,
+        protected UnitRepository $unitRepository,
+        protected SupplierRepository $supplierRepository,
+        protected ProductRepository $productRepository
     ) {}
 
     public function options(Request $request)

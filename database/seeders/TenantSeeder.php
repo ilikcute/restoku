@@ -26,9 +26,9 @@ class TenantSeeder extends Seeder
             ['email' => 'admin@tokoredjeki.id'],
             [
                 'tenant_id' => $tenant->id,
-                'name'      => 'Budi Santoso',
-                'role'      => UserRole::ADMIN,
-                'password'  => Hash::make('password'),
+                'name' => 'Budi Santoso',
+                'role' => UserRole::ADMIN,
+                'password' => Hash::make('password'),
                 'is_active' => true,
             ]
         );
@@ -38,9 +38,9 @@ class TenantSeeder extends Seeder
             ['email' => 'manager@tokoredjeki.id'],
             [
                 'tenant_id' => $tenant->id,
-                'name'      => 'Dewi Lestari',
-                'role'      => UserRole::MANAGER,
-                'password'  => Hash::make('password'),
+                'name' => 'Dewi Lestari',
+                'role' => UserRole::MANAGER,
+                'password' => Hash::make('password'),
                 'is_active' => true,
             ]
         );
@@ -50,9 +50,9 @@ class TenantSeeder extends Seeder
             ['email' => 'kasir@tokoredjeki.id'],
             [
                 'tenant_id' => $tenant->id,
-                'name'      => 'Agus Setiawan',
-                'role'      => UserRole::CASHIER,
-                'password'  => Hash::make('password'),
+                'name' => 'Agus Setiawan',
+                'role' => UserRole::CASHIER,
+                'password' => Hash::make('password'),
                 'is_active' => true,
             ]
         );

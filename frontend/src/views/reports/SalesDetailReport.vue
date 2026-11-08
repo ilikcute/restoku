@@ -14,42 +14,46 @@
                 v-model:searchValue="search"
                 :searchPlaceholder="$t('reports.search_placeholder')"
                 @search="loadTransactions"
-            />
+            >
+                <template #actions>
+                    <AppButton
+                        variant="export"
+                        label="Excel Penjualan"
+                        @click="exportExcelSales"
+                    >
+                        <template #icon>
+                            <i class="pi pi-file-excel mr-1.5 text-emerald-600"></i>
+                        </template>
+                    </AppButton>
+                    <AppButton
+                        variant="export"
+                        label="Excel Detail"
+                        @click="exportExcelDetail"
+                    >
+                        <template #icon>
+                            <i class="pi pi-file-excel mr-1.5 text-emerald-600"></i>
+                        </template>
+                    </AppButton>
+                    <AppButton
+                        variant="export"
+                        label="Excel Per Shift"
+                        @click="exportExcelShift"
+                    >
+                        <template #icon>
+                            <i class="pi pi-file-excel mr-1.5 text-emerald-600"></i>
+                        </template>
+                    </AppButton>
+                </template>
+            </ReportFilterBar>
 
             <!-- Detailed Sales Report Table -->
             <Card class="border-none shadow-sm">
             <template #title>
-                <div class="flex justify-between items-center px-2">
+                <div class="px-2">
                     <span
                         class="text-slate-800 font-black tracking-tight text-xl"
                         >Data Riwayat Transaksi Penjualan</span
                     >
-                    <div class="flex gap-2">
-                        <Button
-                            label="Excel Penjualan"
-                            icon="pi pi-file-excel"
-                            severity="success"
-                            outlined
-                            size="small"
-                            @click="exportExcelSales"
-                        />
-                        <Button
-                            label="Excel Detail"
-                            icon="pi pi-file-excel"
-                            severity="success"
-                            outlined
-                            size="small"
-                            @click="exportExcelDetail"
-                        />
-                        <Button
-                            label="Excel Per Shift"
-                            icon="pi pi-file-excel"
-                            severity="success"
-                            outlined
-                            size="small"
-                            @click="exportExcelShift"
-                        />
-                    </div>
                 </div>
             </template>
             <template #content>
@@ -168,14 +172,15 @@
                             </div>
                         </template>
                     </Column>
-                    <Column header="Aksi" class="text-center w-12">
+                    <Column header="Aksi" class="text-center w-16">
                         <template #body="{ data }">
-                            <Button
-                                icon="pi pi-eye"
-                                text
-                                rounded
-                                @click="viewDetail(data)"
-                            />
+                            <div class="flex justify-center">
+                                <AppButton
+                                    variant="table-view"
+                                    @click="viewDetail(data)"
+                                    v-tooltip.top="'Detail'"
+                                />
+                            </div>
                         </template>
                     </Column>
                     <template #footer>

@@ -5,14 +5,14 @@ namespace App\Http\Controllers\Api;
 use App\Http\Requests\Api\Master\Customer\StoreCustomerRequest;
 use App\Http\Requests\Api\Master\Customer\UpdateCustomerRequest;
 use App\Http\Resources\Api\Master\CustomerResource;
-use App\Interfaces\CustomerRepositoryInterface;
 use App\Models\Customer;
+use App\Repositories\CustomerRepository;
 use Illuminate\Http\Request;
 
 class CustomerController extends BaseApiController
 {
     public function __construct(
-        protected CustomerRepositoryInterface $customerRepository
+        protected CustomerRepository $customerRepository
     ) {}
 
     public function index(Request $request)

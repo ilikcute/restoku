@@ -2,10 +2,9 @@
 
 namespace App\Repositories;
 
-use App\Interfaces\CustomerRepositoryInterface;
 use App\Models\Customer;
 
-class CustomerRepository implements CustomerRepositoryInterface
+class CustomerRepository
 {
     public function getAllByTenant(int $tenantId, ?string $search = null, ?int $perPage = null)
     {

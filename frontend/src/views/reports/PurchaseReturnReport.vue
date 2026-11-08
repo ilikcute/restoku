@@ -47,9 +47,11 @@
                 <span class="font-bold text-rose-600">Rp {{ money(data.total_return) }}</span>
               </template>
             </Column>
-            <Column header="Aksi" class="text-center w-12">
+            <Column header="Aksi" class="text-center w-16">
               <template #body="{ data }">
-                <Button icon="pi pi-eye" text rounded @click="viewDetail(data)" />
+                <div class="flex justify-center">
+                  <AppButton variant="table-view" @click="viewDetail(data)" v-tooltip.top="'Detail'" />
+                </div>
               </template>
             </Column>
             <template #footer>

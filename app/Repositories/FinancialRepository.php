@@ -2,14 +2,13 @@
 
 namespace App\Repositories;
 
-use App\Interfaces\FinancialRepositoryInterface;
 use App\Models\Account;
 use App\Models\ExpenseCategory;
 use App\Models\IncomeCategory;
 use App\Models\Transaction;
 use App\Services\InventoryService;
 
-class FinancialRepository implements FinancialRepositoryInterface
+class FinancialRepository
 {
     protected InventoryService $inventoryService;
 

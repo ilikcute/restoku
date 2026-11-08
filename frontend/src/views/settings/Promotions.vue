@@ -168,22 +168,14 @@
                             header="Aksi"
                         >
                             <template #body="slotProps">
-                                <div class="flex gap-2">
-                                    <Button
-                                        icon="pi pi-pencil"
-                                        text
-                                        rounded
-                                        severity="success"
-                                        class="hover:bg-emerald-50"
+                                <div class="flex items-center gap-1.5">
+                                    <AppButton
+                                        variant="table-edit"
                                         @click="editItem(slotProps.data)"
                                         v-tooltip.top="'Edit'"
                                     />
-                                    <Button
-                                        icon="pi pi-trash"
-                                        text
-                                        rounded
-                                        severity="danger"
-                                        class="hover:bg-rose-50"
+                                    <AppButton
+                                        variant="table-delete"
                                         @click="confirmDelete(slotProps.data)"
                                         v-tooltip.top="'Hapus'"
                                     />
@@ -486,18 +478,16 @@
 
                 <template #footer>
                     <div class="flex gap-3 p-2">
-                        <Button
+                        <AppButton
+                            variant="dialog-cancel"
                             label="Batal"
-                            icon="pi pi-times"
-                            text
-                            class="!rounded-xl !text-slate-400 hover:!bg-slate-100"
                             @click="hideDialog"
                         />
-                        <Button
+                        <AppButton
+                            variant="dialog-save"
                             label="Simpan"
                             icon="pi pi-check"
                             :loading="saving"
-                            class="!rounded-xl !bg-emerald-600 !border-none !px-8 h-12 font-bold shadow-lg shadow-emerald-100"
                             @click="saveItem"
                         />
                     </div>

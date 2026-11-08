@@ -6,16 +6,16 @@ use App\Http\Requests\Api\Inventory\StoreStockAdjustmentRequest;
 use App\Http\Resources\Api\Inventory\ProductStockResource;
 use App\Http\Resources\Api\Inventory\StockAdjustmentResource;
 use App\Http\Resources\Api\Inventory\StockMovementResource;
-use App\Interfaces\InventoryRepositoryInterface;
 use App\Models\Product;
 use App\Models\StockAdjustment;
+use App\Repositories\InventoryRepository;
 use Illuminate\Http\Request;
 
 class InventoryController extends BaseApiController
 {
-    protected InventoryRepositoryInterface $inventoryRepository;
+    protected InventoryRepository $inventoryRepository;
 
-    public function __construct(InventoryRepositoryInterface $inventoryRepository)
+    public function __construct(InventoryRepository $inventoryRepository)
     {
         $this->inventoryRepository = $inventoryRepository;
     }
@@ -27,7 +27,7 @@ class InventoryController extends BaseApiController
     {
         \Log::info('Fetching stock levels', [
             'tenant_id' => $request->user()->tenant_id,
-            'category_id' => $request->category_id
+            'category_id' => $request->category_id,
         ]);
 
         try {
@@ -50,7 +50,7 @@ class InventoryController extends BaseApiController
         } catch (\Exception $e) {
             \Log::error('Stock levels error', [
                 'message' => $e->getMessage(),
-                'trace' => $e->getTraceAsString()
+                'trace' => $e->getTraceAsString(),
             ]);
             throw $e;
         }

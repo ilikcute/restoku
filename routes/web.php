@@ -15,6 +15,6 @@ Route::get('/{any}', function () {
 
     return response()->json([
         'message' => 'Frontend build not found. Please run "npm run build" in the frontend directory.',
-        'path_expected' => $path
+        'path_expected' => $path,
     ], 404);
 })->where('any', '^(?!api|storage|app).*$');

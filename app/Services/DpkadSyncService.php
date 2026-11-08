@@ -32,49 +32,23 @@ class DpkadSyncService
             }
 
             DB::transaction(function () use ($order, &$syncedCount) {
-                /** @var Order $order */
-                // Cek apakah sudah ada di database dpkad (Idempotency)
-                $exists = DB::connection('dpkad')->table('orders')
-                    ->where('external_order_id', $order->id)
-                    ->first();
-
-                if (! $exists) {
+                DB::connection('dpkad')->transaction(function () use ($order, &$syncedCount) {
+                    /** @var Order $order */
+                    // Cek apakah sudah ada di database dpkad (Idempotency)
                     $exists = DB::connection('dpkad')->table('orders')
-                        ->where('order_number', $order->order_number)
+                        ->where('external_order_id', $order->id)
                         ->first();
-                }
 
-                if (! $exists) {
-                    // Simpan ke database dpkad
-                    $dpkadOrderId = DB::connection('dpkad')->table('orders')->insertGetId([
-                        'external_order_id' => $order->id,
-                        'order_number' => $order->order_number,
-                        'customer_name' => $order->customer_name,
-                        'subtotal' => $order->subtotal,
-                        'tax_amount' => $order->tax_amount,
-                        'service_charge' => $order->service_charge,
-                        'total_amount' => $order->total_amount,
-                        'payment_method' => $order->payment_method,
-                        'created_at' => $order->created_at,
-                        'updated_at' => $order->updated_at,
-                    ]);
-
-                    foreach ($order->items as $item) {
-                        DB::connection('dpkad')->table('order_items')->insert([
-                            'order_id' => $dpkadOrderId,
-                            'product_name' => $item->product_name,
-                            'price' => $item->price,
-                            'quantity' => $item->quantity,
-                            'subtotal' => $item->subtotal,
-                            'created_at' => $item->created_at,
-                            'updated_at' => $item->updated_at,
-                        ]);
+                    if (! $exists) {
+                        $exists = DB::connection('dpkad')->table('orders')
+                            ->where('order_number', $order->order_number)
+                            ->whereNull('external_order_id')
+                            ->first();
                     }
-                } else {
-                    // Update order di database dpkad jika ada perubahan / force sync
-                    DB::connection('dpkad')->table('orders')
-                        ->where('id', $exists->id)
-                        ->update([
+
+                    if (! $exists) {
+                        // Simpan ke database dpkad
+                        $dpkadOrderId = DB::connection('dpkad')->table('orders')->insertGetId([
                             'external_order_id' => $order->id,
                             'order_number' => $order->order_number,
                             'customer_name' => $order->customer_name,
@@ -83,34 +57,63 @@ class DpkadSyncService
                             'service_charge' => $order->service_charge,
                             'total_amount' => $order->total_amount,
                             'payment_method' => $order->payment_method,
-                            'updated_at' => now(),
+                            'created_at' => $order->created_at,
+                            'updated_at' => $order->updated_at,
                         ]);
 
-                    // Hapus item lama dan ganti dengan items terbaru
-                    DB::connection('dpkad')->table('order_items')
-                        ->where('order_id', $exists->id)
-                        ->delete();
+                        foreach ($order->items as $item) {
+                            DB::connection('dpkad')->table('order_items')->insert([
+                                'order_id' => $dpkadOrderId,
+                                'product_name' => $item->product_name,
+                                'price' => $item->price,
+                                'quantity' => $item->quantity,
+                                'subtotal' => $item->subtotal,
+                                'created_at' => $item->created_at,
+                                'updated_at' => $item->updated_at,
+                            ]);
+                        }
+                    } else {
+                        // Update order di database dpkad jika ada perubahan / force sync
+                        DB::connection('dpkad')->table('orders')
+                            ->where('id', $exists->id)
+                            ->update([
+                                'external_order_id' => $order->id,
+                                'order_number' => $order->order_number,
+                                'customer_name' => $order->customer_name,
+                                'subtotal' => $order->subtotal,
+                                'tax_amount' => $order->tax_amount,
+                                'service_charge' => $order->service_charge,
+                                'total_amount' => $order->total_amount,
+                                'payment_method' => $order->payment_method,
+                                'updated_at' => now(),
+                            ]);
 
-                    foreach ($order->items as $item) {
-                        DB::connection('dpkad')->table('order_items')->insert([
-                            'order_id' => $exists->id,
-                            'product_name' => $item->product_name,
-                            'price' => $item->price,
-                            'quantity' => $item->quantity,
-                            'subtotal' => $item->subtotal,
-                            'created_at' => $item->created_at,
-                            'updated_at' => now(),
-                        ]);
+                        // Hapus item lama dan ganti dengan items terbaru
+                        DB::connection('dpkad')->table('order_items')
+                            ->where('order_id', $exists->id)
+                            ->delete();
+
+                        foreach ($order->items as $item) {
+                            DB::connection('dpkad')->table('order_items')->insert([
+                                'order_id' => $exists->id,
+                                'product_name' => $item->product_name,
+                                'price' => $item->price,
+                                'quantity' => $item->quantity,
+                                'subtotal' => $item->subtotal,
+                                'created_at' => $item->created_at,
+                                'updated_at' => now(),
+                            ]);
+                        }
                     }
-                }
+
+                    $syncedCount++;
+                });
 
                 // Update status di database utama
                 $order->update([
                     'is_synced_to_dpkad' => true,
                     'synced_to_dpkad_at' => now(),
                 ]);
-
-                $syncedCount++;
             });
         }
 

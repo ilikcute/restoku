@@ -4,19 +4,19 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Resources\Api\Transactions\OrderResource;
 use App\Http\Resources\Api\Transactions\PurchaseResource;
-use App\Interfaces\ReportRepositoryInterface;
+use App\Repositories\ReportRepository;
 use App\Services\ReportExportService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 
 class ReportController extends BaseApiController
 {
-    protected ReportRepositoryInterface $reportRepository;
+    protected ReportRepository $reportRepository;
 
     protected ReportExportService $exportService;
 
     public function __construct(
-        ReportRepositoryInterface $reportRepository,
+        ReportRepository $reportRepository,
         ReportExportService $exportService
     ) {
         $this->reportRepository = $reportRepository;

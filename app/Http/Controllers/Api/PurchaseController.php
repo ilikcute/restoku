@@ -4,16 +4,16 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Requests\Api\Transactions\Purchase\StorePurchaseRequest;
 use App\Http\Resources\Api\Transactions\PurchaseResource;
-use App\Interfaces\PurchaseRepositoryInterface;
 use App\Models\Purchase;
+use App\Repositories\PurchaseRepository;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 
 class PurchaseController extends BaseApiController
 {
-    protected PurchaseRepositoryInterface $purchaseRepository;
+    protected PurchaseRepository $purchaseRepository;
 
-    public function __construct(PurchaseRepositoryInterface $purchaseRepository)
+    public function __construct(PurchaseRepository $purchaseRepository)
     {
         $this->purchaseRepository = $purchaseRepository;
     }

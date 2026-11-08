@@ -2,12 +2,13 @@
 
 namespace Database\Factories;
 
+use App\Models\PendingOrder;
 use App\Models\Tenant;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Str;
 
 /**
- * @extends \Illuminate\Database\Eloquent\Factories\Factory<\App\Models\PendingOrder>
+ * @extends Factory<PendingOrder>
  */
 class PendingOrderFactory extends Factory
 {
@@ -19,7 +20,7 @@ class PendingOrderFactory extends Factory
     public function definition(): array
     {
         return [
-            'token' => 'PO-' . strtoupper(Str::random(6)),
+            'token' => 'PO-'.strtoupper(Str::random(6)),
             'tenant_id' => Tenant::factory(),
             'customer_name' => $this->faker->name(),
             'table_number' => $this->faker->numberBetween(1, 20),
@@ -29,8 +30,8 @@ class PendingOrderFactory extends Factory
                     'product_name' => 'Sample Item',
                     'price' => 15000,
                     'quantity' => 2,
-                    'notes' => 'No spicy'
-                ]
+                    'notes' => 'No spicy',
+                ],
             ],
             'status' => 'pending',
         ];

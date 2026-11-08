@@ -3,12 +3,11 @@
 namespace App\Repositories;
 
 use App\Http\Resources\Api\Master\ProductResource;
-use App\Interfaces\PublicMenuRepositoryInterface;
 use App\Models\PendingOrder;
 use App\Models\Product;
 use Illuminate\Support\Str;
 
-class PublicMenuRepository implements PublicMenuRepositoryInterface
+class PublicMenuRepository
 {
     public function getActiveProducts(int $tenantId)
     {

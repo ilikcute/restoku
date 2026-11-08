@@ -42,26 +42,23 @@
                     </div>
                 </template>
             </Column>
-            <Column :header="$t('common.actions')">
+            <Column :header="$t('common.actions')" class="w-28">
                 <template #body="{ data }">
-                    <Button
-                        icon="pi pi-pencil"
-                        text
-                        rounded
-                        class="text-blue-600"
-                        @click="openEdit(data)"
-                    />
-                    <Button
-                        icon="pi pi-trash"
-                        text
-                        rounded
-                        severity="danger"
-                        class="text-red-600"
-                        @click="remove(data)"
-                        :disabled="
-                            ['admin', 'manager', 'cashier'].includes(data.name)
-                        "
-                    />
+                    <div class="flex items-center gap-1.5">
+                        <AppButton
+                            variant="table-edit"
+                            @click="openEdit(data)"
+                            v-tooltip.top="$t('common.edit')"
+                        />
+                        <AppButton
+                            variant="table-delete"
+                            @click="remove(data)"
+                            :disabled="
+                                ['admin', 'manager', 'cashier'].includes(data.name)
+                            "
+                            v-tooltip.top="$t('common.delete')"
+                        />
+                    </div>
                 </template>
             </Column>
         </AppDataTable>
@@ -81,7 +78,7 @@
                     <InputText
                         v-model="form.name"
                         :placeholder="$t('common.name')"
-                        class="w-full"
+                        class="w-full !rounded-xl !bg-slate-50 !border-slate-100 !p-3"
                         :disabled="editId !== null"
                     />
                 </div>
@@ -95,22 +92,25 @@
                         :options="availablePermissions"
                         :placeholder="$t('settings.permissions')"
                         display="chip"
-                        class="w-full"
+                        class="w-full !rounded-xl !bg-slate-50 !border-slate-100"
                         filter
                     />
                 </div>
             </div>
             <template #footer>
-                <Button
-                    :label="$t('common.cancel')"
-                    text
-                    @click="dialogOpen = false"
-                />
-                <Button
-                    :label="$t('common.save')"
-                    :loading="saving"
-                    @click="save"
-                />
+                <div class="flex gap-3">
+                    <AppButton
+                        variant="dialog-cancel"
+                        :label="$t('common.cancel')"
+                        @click="dialogOpen = false"
+                    />
+                    <AppButton
+                        variant="dialog-save"
+                        :label="$t('common.save')"
+                        :loading="saving"
+                        @click="save"
+                    />
+                </div>
             </template>
         </Dialog>
     </AppPage>

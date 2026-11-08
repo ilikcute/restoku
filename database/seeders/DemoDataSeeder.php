@@ -7,25 +7,22 @@ use App\Models\Category;
 use App\Models\Customer;
 use App\Models\ExpenseCategory;
 use App\Models\Order;
-use App\Models\OrderItem;
 use App\Models\Product;
+use App\Models\Promotion;
 use App\Models\Purchase;
-use App\Models\PurchaseItem;
 use App\Models\Shift;
 use App\Models\Stock;
 use App\Models\Supplier;
 use App\Models\Tenant;
-use App\Models\Transaction;
 use App\Models\Unit;
 use App\Models\User;
-use App\Models\Promotion;
 use App\Services\InventoryService;
 use App\Services\OrderService;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
-use Illuminate\Support\Str;
 
 class DemoDataSeeder extends Seeder
 {
@@ -129,7 +126,7 @@ class DemoDataSeeder extends Seeder
             // Others
             'export-reports',
             'view-audit-logs',
-            'sync-dpkad'
+            'sync-dpkad',
         ];
 
         foreach ($permissions as $p) {
@@ -143,7 +140,7 @@ class DemoDataSeeder extends Seeder
         // Role: Manager (Sebagian besar kecuali User Management & Tenant Settings)
         $managerRole = Role::firstOrCreate(['name' => 'manager']);
         $managerPermissions = array_filter($permissions, function ($p) {
-            return !Str::contains($p, ['users', 'roles', 'tenant-settings', 'delete']);
+            return ! Str::contains($p, ['users', 'roles', 'tenant-settings', 'delete']);
         });
         $managerRole->syncPermissions($managerPermissions);
 
@@ -157,7 +154,7 @@ class DemoDataSeeder extends Seeder
             'view-order-receipt',
             'view-products',
             'view-customers',
-            'create-customers'
+            'create-customers',
         ];
         $cashierRole->syncPermissions($cashierPermissions);
 
@@ -186,7 +183,6 @@ class DemoDataSeeder extends Seeder
             ['tenant_id' => $tenant->id, 'name' => 'Kasir Redjeki', 'password' => $password, 'role' => 'cashier']
         );
         $cashier->assignRole('cashier');
-
 
         // 4. Master Data
         $units = ['Pcs', 'Box', 'Kg', 'Gram', 'Liter', 'Pack', 'Botol', 'Porsi'];
@@ -224,7 +220,7 @@ class DemoDataSeeder extends Seeder
                 'category' => 'Makanan',
                 'brand' => 'Toko Redjeki',
                 'description' => 'Anggur Hijau segar kualitas pilihan.',
-                'image' => 'products/anggur-hijau.jpg'
+                'image' => 'products/anggur-hijau.jpg',
             ],
             [
                 'name' => 'USUS GORENG ORI',
@@ -235,7 +231,7 @@ class DemoDataSeeder extends Seeder
                 'category' => 'Makanan',
                 'brand' => 'Toko Redjeki',
                 'description' => 'Usus Goreng Original renyah dan gurih.',
-                'image' => 'products/usus-goreng-ori.jpg'
+                'image' => 'products/usus-goreng-ori.jpg',
             ],
             [
                 'name' => 'USUS GORENG PEDAS',
@@ -246,7 +242,7 @@ class DemoDataSeeder extends Seeder
                 'category' => 'Makanan',
                 'brand' => 'Toko Redjeki',
                 'description' => 'Usus Goreng Pedas dengan bumbu pilihan.',
-                'image' => 'products/usus-goreng-pedas.jpg'
+                'image' => 'products/usus-goreng-pedas.jpg',
             ],
             [
                 'name' => 'KERIPIK TEMPE',
@@ -257,7 +253,7 @@ class DemoDataSeeder extends Seeder
                 'category' => 'Makanan',
                 'brand' => 'Toko Redjeki',
                 'description' => 'Keripik Tempe gurih dan renyah.',
-                'image' => 'products/keripik-tempe.jpg'
+                'image' => 'products/keripik-tempe.jpg',
             ],
             [
                 'name' => 'BASRENG ORI',
@@ -268,7 +264,7 @@ class DemoDataSeeder extends Seeder
                 'category' => 'Makanan',
                 'brand' => 'Toko Redjeki',
                 'description' => 'Bakso Goreng Original rasa mantap.',
-                'image' => 'products/basreng-ori.jpg'
+                'image' => 'products/basreng-ori.jpg',
             ],
             [
                 'name' => 'BASRENG PEDAS',
@@ -279,7 +275,7 @@ class DemoDataSeeder extends Seeder
                 'category' => 'Makanan',
                 'brand' => 'Toko Redjeki',
                 'description' => 'Bakso Goreng Pedas yang bikin ketagihan.',
-                'image' => 'products/basreng-pedas.jpg'
+                'image' => 'products/basreng-pedas.jpg',
             ],
             [
                 'name' => 'MACARONI ORI',
@@ -290,7 +286,7 @@ class DemoDataSeeder extends Seeder
                 'category' => 'Makanan',
                 'brand' => 'Toko Redjeki',
                 'description' => 'Macaroni Original gurih renyah.',
-                'image' => 'products/macaroni-ori.jpg'
+                'image' => 'products/macaroni-ori.jpg',
             ],
 
             // Minuman
@@ -308,7 +304,7 @@ class DemoDataSeeder extends Seeder
                 'wholesale_price' => 4000,
                 'ojol_discount' => 1000,
                 'wholesale_discount' => 1500,
-                'image' => 'products/es-teh-manis.jpg'
+                'image' => 'products/es-teh-manis.jpg',
             ],
             [
                 'name' => 'Jus Jeruk',
@@ -324,7 +320,7 @@ class DemoDataSeeder extends Seeder
                 'wholesale_price' => 8000,
                 'ojol_discount' => 1000,
                 'wholesale_discount' => 2000,
-                'image' => 'products/jus-jeruk.jpg'
+                'image' => 'products/jus-jeruk.jpg',
             ],
             [
                 'name' => 'Kopi Hitam',
@@ -340,7 +336,7 @@ class DemoDataSeeder extends Seeder
                 'wholesale_price' => 6500,
                 'ojol_discount' => 1000,
                 'wholesale_discount' => 1500,
-                'image' => 'products/kopi-hitam.jpg'
+                'image' => 'products/kopi-hitam.jpg',
             ],
             [
                 'name' => 'Es Campur',
@@ -356,7 +352,7 @@ class DemoDataSeeder extends Seeder
                 'wholesale_price' => 12000,
                 'ojol_discount' => 1000,
                 'wholesale_discount' => 3000,
-                'image' => 'products/es-campur.jpg'
+                'image' => 'products/es-campur.jpg',
             ],
 
             // Snack
@@ -374,7 +370,7 @@ class DemoDataSeeder extends Seeder
                 'wholesale_price' => 9500,
                 'ojol_discount' => 1000,
                 'wholesale_discount' => 2500,
-                'image' => 'products/keripik-kentang.jpg'
+                'image' => 'products/keripik-kentang.jpg',
             ],
             [
                 'name' => 'Coklat Batang',
@@ -390,7 +386,7 @@ class DemoDataSeeder extends Seeder
                 'wholesale_price' => 6000,
                 'ojol_discount' => 1000,
                 'wholesale_discount' => 2000,
-                'image' => 'products/coklat-batang.jpg'
+                'image' => 'products/coklat-batang.jpg',
             ],
             [
                 'name' => 'Biskuit Marie',
@@ -406,7 +402,7 @@ class DemoDataSeeder extends Seeder
                 'wholesale_price' => 4500,
                 'ojol_discount' => 1000,
                 'wholesale_discount' => 1500,
-                'image' => 'products/biskuit-marie.jpg'
+                'image' => 'products/biskuit-marie.jpg',
             ],
 
             // Rokok
@@ -424,7 +420,7 @@ class DemoDataSeeder extends Seeder
                 'wholesale_price' => 22000,
                 'ojol_discount' => 1000,
                 'wholesale_discount' => 3000,
-                'image' => 'products/sampoerna-mild.jpg'
+                'image' => 'products/sampoerna-mild.jpg',
             ],
             [
                 'name' => 'Gudang Garam',
@@ -440,7 +436,7 @@ class DemoDataSeeder extends Seeder
                 'wholesale_price' => 20000,
                 'ojol_discount' => 1000,
                 'wholesale_discount' => 2000,
-                'image' => 'products/gudang-garam.jpg'
+                'image' => 'products/gudang-garam.jpg',
             ],
 
             // Beverages
@@ -458,7 +454,7 @@ class DemoDataSeeder extends Seeder
                 'wholesale_price' => 5500,
                 'ojol_discount' => 1000,
                 'wholesale_discount' => 1500,
-                'image' => 'products/coca-cola.jpg'
+                'image' => 'products/coca-cola.jpg',
             ],
             [
                 'name' => 'Sprite',
@@ -474,7 +470,7 @@ class DemoDataSeeder extends Seeder
                 'wholesale_price' => 5500,
                 'ojol_discount' => 1000,
                 'wholesale_discount' => 1500,
-                'image' => 'products/sprite.jpg'
+                'image' => 'products/sprite.jpg',
             ],
             [
                 'name' => 'Fanta',
@@ -490,7 +486,7 @@ class DemoDataSeeder extends Seeder
                 'wholesale_price' => 5500,
                 'ojol_discount' => 1000,
                 'wholesale_discount' => 1500,
-                'image' => 'products/fanta.jpg'
+                'image' => 'products/fanta.jpg',
             ],
         ];
 
@@ -551,7 +547,7 @@ class DemoDataSeeder extends Seeder
                 'is_active' => true,
                 'priority' => 1,
                 'is_multiple' => true,
-                'is_stackable' => true
+                'is_stackable' => true,
             ]
         );
 
@@ -565,7 +561,7 @@ class DemoDataSeeder extends Seeder
                 'is_active' => true,
                 'priority' => 2,
                 'is_multiple' => false,
-                'is_stackable' => false
+                'is_stackable' => false,
             ]
         );
         $promoFood->products()->sync([$products[0]->id]);
@@ -580,7 +576,7 @@ class DemoDataSeeder extends Seeder
                 'is_active' => true,
                 'priority' => 3,
                 'is_multiple' => true,
-                'is_stackable' => false
+                'is_stackable' => false,
             ]
         );
         $promoDrink->categories()->sync([$categories['Minuman']->id]);
@@ -623,12 +619,12 @@ class DemoDataSeeder extends Seeder
         foreach ($totals['items'] as $itemData) {
             $appliedPromos = $itemData['applied_promotions'] ?? [];
             unset($itemData['applied_promotions']);
-            
+
             $orderItem = $order->items()->create($itemData);
-            
+
             foreach ($appliedPromos as $promo) {
                 $orderItem->promotions()->attach($promo['promotion_id'], [
-                    'discount_amount' => $promo['discount_amount']
+                    'discount_amount' => $promo['discount_amount'],
                 ]);
             }
         }
@@ -637,7 +633,7 @@ class DemoDataSeeder extends Seeder
         $shift->increment('total_sales', $order->total_amount);
 
         // C. Create a Purchase
-        $purchaseNumber = 'PUR-' . date('Ymd') . '-' . str_pad(rand(1, 9999), 4, '0', STR_PAD_LEFT);
+        $purchaseNumber = 'PUR-'.date('Ymd').'-'.str_pad(rand(1, 9999), 4, '0', STR_PAD_LEFT);
         $purchase = Purchase::create([
             'tenant_id' => $tenant->id,
             'supplier_id' => $supplier->id,

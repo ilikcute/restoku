@@ -2,13 +2,12 @@
 
 namespace App\Repositories;
 
-use App\Interfaces\ShiftRepositoryInterface;
 use App\Models\Shift;
 use App\Models\Transaction;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
-class ShiftRepository implements ShiftRepositoryInterface
+class ShiftRepository
 {
     public function getAllByTenant(int $tenantId, int $perPage = 20)
     {
@@ -98,8 +97,13 @@ class ShiftRepository implements ShiftRepositoryInterface
                 ->sum('amount');
 
             // 3. Calculate Returns, Tax, and Service from Orders
-            $totalReturn = $shift->orders()->sum('total_return');
-            $cashReturns = $shift->orders()->where('payment_method', 'cash')->sum('total_return');
+            $refundTransactions = Transaction::where('shift_id', $shift->id)
+                ->where('type', 'expense')
+                ->where('reference_type', 'App\Models\Order')
+                ->sum('amount');
+            $orderReturns = $shift->orders()->sum('total_return');
+            $cashReturns = max((float) $refundTransactions, (float) $shift->orders()->where('payment_method', 'cash')->sum('total_return'));
+            $totalReturn = max((float) $refundTransactions, (float) $orderReturns);
             $totalTax = $shift->orders()->sum('tax_amount');
             $totalService = $shift->orders()->sum('service_charge');
 

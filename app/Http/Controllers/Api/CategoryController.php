@@ -5,14 +5,14 @@ namespace App\Http\Controllers\Api;
 use App\Http\Requests\Api\Master\Category\StoreCategoryRequest;
 use App\Http\Requests\Api\Master\Category\UpdateCategoryRequest;
 use App\Http\Resources\Api\Master\CategoryResource;
-use App\Interfaces\CategoryRepositoryInterface;
 use App\Models\Category;
+use App\Repositories\CategoryRepository;
 use Illuminate\Http\Request;
 
 class CategoryController extends BaseApiController
 {
     public function __construct(
-        protected CategoryRepositoryInterface $categoryRepository
+        protected CategoryRepository $categoryRepository
     ) {}
 
     public function index(Request $request)

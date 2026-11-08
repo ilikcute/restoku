@@ -2,10 +2,9 @@
 
 namespace App\Repositories;
 
-use App\Interfaces\SupplierRepositoryInterface;
 use App\Models\Supplier;
 
-class SupplierRepository implements SupplierRepositoryInterface
+class SupplierRepository
 {
     public function getAllByTenant(int $tenantId, ?string $search = null, ?int $perPage = null)
     {

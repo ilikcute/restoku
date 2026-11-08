@@ -5,15 +5,16 @@ namespace App\Http\Controllers\Api;
 use App\Http\Requests\Api\Master\Unit\StoreUnitRequest;
 use App\Http\Requests\Api\Master\Unit\UpdateUnitRequest;
 use App\Http\Resources\Api\Master\UnitResource;
-use App\Interfaces\UnitRepositoryInterface;
 use App\Models\Unit;
+use App\Repositories\UnitRepository;
 use Illuminate\Http\Request;
 
 class UnitController extends BaseApiController
 {
     public function __construct(
-        protected UnitRepositoryInterface $unitRepository
+        protected UnitRepository $unitRepository
     ) {}
+
     public function index(Request $request)
     {
         $units = $this->unitRepository->getAllByTenant(

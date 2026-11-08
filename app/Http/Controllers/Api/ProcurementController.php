@@ -2,14 +2,14 @@
 
 namespace App\Http\Controllers\Api;
 
-use App\Interfaces\ProcurementRepositoryInterface;
+use App\Repositories\ProcurementRepository;
 use Illuminate\Http\Request;
 
 class ProcurementController extends BaseApiController
 {
-    protected ProcurementRepositoryInterface $procurementRepository;
+    protected ProcurementRepository $procurementRepository;
 
-    public function __construct(ProcurementRepositoryInterface $procurementRepository)
+    public function __construct(ProcurementRepository $procurementRepository)
     {
         $this->procurementRepository = $procurementRepository;
     }

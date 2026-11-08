@@ -2,7 +2,6 @@
 
 namespace App\Repositories;
 
-use App\Interfaces\DashboardRepositoryInterface;
 use App\Models\Customer;
 use App\Models\Order;
 use App\Models\OrderItem;
@@ -13,7 +12,7 @@ use Carbon\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
-class DashboardRepository implements DashboardRepositoryInterface
+class DashboardRepository
 {
     public function getStats(int $tenantId): array
     {

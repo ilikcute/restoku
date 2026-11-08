@@ -5,14 +5,14 @@ namespace App\Http\Controllers\Api;
 use App\Http\Requests\Api\Master\Supplier\StoreSupplierRequest;
 use App\Http\Requests\Api\Master\Supplier\UpdateSupplierRequest;
 use App\Http\Resources\Api\Master\SupplierResource;
-use App\Interfaces\SupplierRepositoryInterface;
 use App\Models\Supplier;
+use App\Repositories\SupplierRepository;
 use Illuminate\Http\Request;
 
 class SupplierController extends BaseApiController
 {
     public function __construct(
-        protected SupplierRepositoryInterface $supplierRepository
+        protected SupplierRepository $supplierRepository
     ) {}
 
     public function index(Request $request)
@@ -60,7 +60,7 @@ class SupplierController extends BaseApiController
 
         $deleted = $this->supplierRepository->delete($supplier->id);
 
-        if (!$deleted) {
+        if (! $deleted) {
             return $this->errorResponse('Cannot delete supplier with existing products.', 422);
         }
 

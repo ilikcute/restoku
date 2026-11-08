@@ -2,11 +2,11 @@
 
 namespace Database\Seeders;
 
-use Illuminate\Database\Seeder;
-use App\Models\Tenant;
 use App\Models\Category;
-use App\Models\Unit;
 use App\Models\Product;
+use App\Models\Tenant;
+use App\Models\Unit;
+use Illuminate\Database\Seeder;
 
 class TokoRedjekiSeeder extends Seeder
 {
@@ -59,10 +59,10 @@ class TokoRedjekiSeeder extends Seeder
             if (! $tenant || ! $category || ! $unit) {
                 continue;
             }
-                        $productData = array_merge($productData, [
-                'tenant_id'   => $tenant->id,
+            $productData = array_merge($productData, [
+                'tenant_id' => $tenant->id,
                 'category_id' => $category->id,
-                'unit_id'     => $unit->id,
+                'unit_id' => $unit->id,
             ]);
             // Remove the original primary key to let Laravel handle auto‑increment
             unset($productData['id']);
@@ -73,4 +73,3 @@ class TokoRedjekiSeeder extends Seeder
         }
     }
 }
-?>

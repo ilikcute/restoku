@@ -4,12 +4,11 @@
       <div class="flex flex-wrap items-center gap-3">
         <!-- Import/Export Tools -->
         <div class="flex items-center gap-2">
-          <Button label="Template" icon="pi pi-download" severity="info" text class="!rounded-2xl !px-3"
+          <AppButton variant="secondary" label="Template" icon="pi pi-download" class="!px-3 !py-1.5 !text-xs !h-9"
             @click="downloadTemplate" />
-          <Button label="Export" icon="pi pi-file-excel" severity="success" text class="!rounded-2xl !px-3"
+          <AppButton variant="secondary" label="Export" icon="pi pi-file-excel" class="!px-3 !py-1.5 !text-xs !h-9 !text-emerald-700"
             @click="exportProducts" />
-          <Button label="Import" icon="pi pi-upload" severity="secondary"
-            class="!rounded-2xl !px-5 !bg-white !border-slate-200 !text-slate-600 shadow-sm"
+          <AppButton variant="secondary" label="Import" icon="pi pi-upload" class="!px-4 !py-1.5 !text-xs !h-9"
             @click="$refs.fileInput.click()" :loading="importing" />
           <input type="file" ref="fileInput" class="hidden" accept=".xlsx,.xls,.csv" @change="handleImport" />
         </div>
@@ -79,13 +78,10 @@
         </Column>
         <Column :header="$t('common.actions')" class="w-28">
           <template #body="{ data }">
-            <div class="flex items-center gap-1">
-              <Button icon="pi pi-eye" outlined
-                class="!w-8 !h-8 !p-0 !text-slate-500 !border-slate-200 hover:!bg-slate-50" @click="openShow(data)" />
-              <Button icon="pi pi-pencil" outlined
-                class="!w-8 !h-8 !p-0 !text-slate-500 !border-slate-200 hover:!bg-slate-50" @click="openEdit(data)" />
-              <Button icon="pi pi-trash" outlined
-                class="!w-8 !h-8 !p-0 !text-red-500 !border-slate-200 hover:!bg-red-50" @click="remove(data)" />
+            <div class="flex items-center gap-1.5">
+              <AppButton variant="table-view" @click="openShow(data)" v-tooltip.top="$t('common.view')" />
+              <AppButton variant="table-edit" @click="openEdit(data)" v-tooltip.top="$t('common.edit')" />
+              <AppButton variant="table-delete" @click="remove(data)" v-tooltip.top="$t('common.delete')" />
             </div>
           </template>
         </Column>

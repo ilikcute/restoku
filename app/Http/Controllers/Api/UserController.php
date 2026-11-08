@@ -5,8 +5,8 @@ namespace App\Http\Controllers\Api;
 use App\Http\Requests\Api\User\StoreUserRequest;
 use App\Http\Requests\Api\User\UpdateUserRequest;
 use App\Http\Resources\Api\UserResource;
-use App\Interfaces\UserRepositoryInterface;
 use App\Models\User;
+use App\Repositories\UserRepository;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
@@ -16,7 +16,7 @@ use Spatie\Permission\Models\Role;
 class UserController extends BaseApiController
 {
     public function __construct(
-        protected UserRepositoryInterface $userRepository
+        protected UserRepository $userRepository
     ) {}
 
     public function roles()

@@ -4,8 +4,33 @@
       <AppButton label="Tambah Pembelian" icon="pi pi-plus" @click="openDialog" />
     </template>
 
-    <AppDataTable framed :value="rows" :loading="loading" paginator :rows="20" class="app-table"
-      responsiveLayout="scroll">
+    <div class="space-y-1">
+      <!-- Filters -->
+      <div class="flex gap-3 bg-slate-50/50 p-1 rounded-2xl border border-slate-100">
+        <InputText
+          v-model="filters.q"
+          placeholder="Cari No. Pembelian atau Pemasok..."
+          class="flex-1 !rounded-xl"
+        />
+        <Select
+          v-model="filters.supplier_id"
+          :options="suppliers"
+          optionLabel="name"
+          optionValue="id"
+          placeholder="Filter Supplier"
+          showClear
+          class="flex-1 !rounded-xl"
+        />
+        <Button
+          icon="pi pi-refresh"
+          class="flex-none w-12 !rounded-xl !bg-white !border !border-slate-200 !text-slate-500 hover:!bg-slate-100 shadow-sm"
+          @click="loadRows"
+          :loading="loading"
+        />
+      </div>
+
+      <AppDataTable framed :value="filteredRows" :loading="loading" paginator :rows="20" class="app-table"
+        responsiveLayout="scroll">
       <Column field="purchase_number" :header="$t('purchasing.number')" style="width: 180px">
         <template #body="{ data }">
           <span class="font-mono font-bold text-slate-700 tracking-tighter">{{ data.purchase_number }}</span>
@@ -58,17 +83,16 @@
           </div>
         </template>
       </Column>
-      <Column header="" class="text-right w-32">
+      <Column header="" class="text-right w-24">
         <template #body="{ data }">
-          <div class="flex justify-end gap-2">
-            <Button icon="pi pi-eye" text rounded severity="success" class="hover:bg-emerald-50"
-              @click="viewDetail(data)" v-tooltip.top="'Detail'" />
-            <Button icon="pi pi-print" text rounded severity="secondary" class="hover:bg-slate-100"
-              @click="downloadPdf(data)" v-tooltip.top="'Print'" />
+          <div class="flex justify-end gap-1.5">
+            <AppButton variant="table-view" @click="viewDetail(data)" v-tooltip.top="'Detail'" />
+            <AppButton variant="table-print" @click="downloadPdf(data)" v-tooltip.top="'Print'" />
           </div>
         </template>
       </Column>
     </AppDataTable>
+    </div>
 
     <!-- Create Purchase Dialog -->
     <Dialog v-model:visible="dialogOpen" :header="$t('purchasing.create_purchase')" modal :style="{ width: '56rem' }"
@@ -203,10 +227,8 @@
             <span class="text-2xl font-black text-orange-600 italic">Rp {{ money(totalAmount) }}</span>
           </div>
           <div class="flex gap-3">
-            <Button label="Batal" icon="pi pi-times" text class="!rounded-xl !text-slate-400 hover:!bg-slate-100"
-              @click="dialogOpen = false" />
-            <Button :label="`${$t('common.save')}`" icon="pi pi-check" :loading="saving"
-              class="!rounded-xl !bg-orange-600 !border-none !px-8 h-12 font-bold shadow-lg shadow-orange-100"
+            <AppButton variant="dialog-cancel" label="Batal" @click="dialogOpen = false" />
+            <AppButton variant="dialog-save" :label="`${$t('common.save')}`" icon="pi pi-check" :loading="saving"
               @click="save" />
           </div>
         </div>
@@ -228,6 +250,7 @@ import { purchaseApi } from '@/api/sales';
 import { unwrapCollection } from '@/utils/api';
 import { useRouter } from 'vue-router';
 import Button from 'primevue/button';
+import InputText from 'primevue/inputtext';
 import AppPage from '@/components/layout/AppPage.vue';
 import Column from 'primevue/column';
 import Dialog from 'primevue/dialog';
@@ -243,6 +266,18 @@ const router = useRouter();
 const loading = ref(false);
 const saving = ref(false);
 const rows = ref([]);
+const filters = reactive({ q: '', supplier_id: null });
+
+const filteredRows = computed(() => {
+  return rows.value.filter((row) => {
+    const q = filters.q.toLowerCase().trim();
+    const matchesQ = !q ||
+      row.purchase_number?.toLowerCase().includes(q) ||
+      row.supplier?.name?.toLowerCase().includes(q);
+    const matchesSupplier = !filters.supplier_id || row.supplier_id === filters.supplier_id;
+    return matchesQ && matchesSupplier;
+  });
+});
 const products = ref([]);
 const suppliers = ref([]);
 const accounts = ref([]);

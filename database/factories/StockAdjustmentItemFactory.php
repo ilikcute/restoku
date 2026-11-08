@@ -4,10 +4,11 @@ namespace Database\Factories;
 
 use App\Models\Product;
 use App\Models\StockAdjustment;
+use App\Models\StockAdjustmentItem;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
- * @extends \Illuminate\Database\Eloquent\Factories\Factory<\App\Models\StockAdjustmentItem>
+ * @extends Factory<StockAdjustmentItem>
  */
 class StockAdjustmentItemFactory extends Factory
 {

@@ -56,23 +56,20 @@
                     />
                 </template>
             </Column>
-            <Column :header="$t('common.actions')">
+            <Column :header="$t('common.actions')" class="w-28">
                 <template #body="{ data }">
-                    <Button
-                        icon="pi pi-pencil"
-                        text
-                        rounded
-                        class="text-blue-600"
-                        @click="openEdit(data)"
-                    />
-                    <Button
-                        icon="pi pi-trash"
-                        text
-                        rounded
-                        severity="danger"
-                        class="text-red-600"
-                        @click="remove(data)"
-                    />
+                    <div class="flex items-center gap-1.5">
+                        <AppButton
+                            variant="table-edit"
+                            @click="openEdit(data)"
+                            v-tooltip.top="$t('common.edit')"
+                        />
+                        <AppButton
+                            variant="table-delete"
+                            @click="remove(data)"
+                            v-tooltip.top="$t('common.delete')"
+                        />
+                    </div>
                 </template>
             </Column>
         </AppDataTable>
@@ -119,7 +116,7 @@
                     <InputText
                         v-model="form.name"
                         :placeholder="$t('common.name')"
-                        class="w-full"
+                        class="w-full !rounded-xl !bg-slate-50 !border-slate-100 !p-3"
                     />
                 </div>
                 <div class="space-y-1">
@@ -130,28 +127,29 @@
                     <InputText
                         v-model="form.email"
                         :placeholder="$t('auth.email')"
-                        class="w-full"
+                        class="w-full !rounded-xl !bg-slate-50 !border-slate-100 !p-3"
                     />
                 </div>
                 <Select
                     v-model="form.role"
                     :options="availableRoles"
                     :placeholder="$t('settings.role')"
-                    class="w-full"
+                    class="w-full !rounded-xl !bg-slate-50 !border-slate-100"
+                    pt:input:class="!p-3"
                 />
                 <MultiSelect
                     v-model="form.permissions"
                     :options="availablePermissions"
                     :placeholder="$t('settings.permissions')"
                     display="chip"
-                    class="w-full"
+                    class="w-full !rounded-xl !bg-slate-50 !border-slate-100"
                 />
                 <Password
                     v-model="form.password"
                     :placeholder="$t('auth.password')"
                     toggleMask
                     class="w-full"
-                    inputClass="w-full"
+                    inputClass="w-full !rounded-xl !bg-slate-50 !border-slate-100 !p-3"
                 />
                 <Password
                     v-model="form.password_confirmation"
@@ -159,20 +157,23 @@
                     :placeholder="$t('settings.confirm_password')"
                     toggleMask
                     class="w-full"
-                    inputClass="w-full"
+                    inputClass="w-full !rounded-xl !bg-slate-50 !border-slate-100 !p-3"
                 />
             </div>
             <template #footer>
-                <Button
-                    :label="$t('common.cancel')"
-                    text
-                    @click="dialogOpen = false"
-                />
-                <Button
-                    :label="$t('common.save')"
-                    :loading="saving"
-                    @click="save"
-                />
+                <div class="flex gap-3">
+                    <AppButton
+                        variant="dialog-cancel"
+                        :label="$t('common.cancel')"
+                        @click="dialogOpen = false"
+                    />
+                    <AppButton
+                        variant="dialog-save"
+                        :label="$t('common.save')"
+                        :loading="saving"
+                        @click="save"
+                    />
+                </div>
             </template>
         </Dialog>
     </AppPage>

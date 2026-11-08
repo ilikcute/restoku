@@ -14,7 +14,9 @@ class ProductSeeder extends Seeder
     public function run(): void
     {
         $tenant = Tenant::where('slug', 'tokoredjeki')->first();
-        if (!$tenant) return;
+        if (! $tenant) {
+            return;
+        }
 
         // Ensure category and unit exist
         $category = Category::where('tenant_id', $tenant->id)->first() ?? Category::factory()->create(['tenant_id' => $tenant->id, 'name' => 'FOOD']);

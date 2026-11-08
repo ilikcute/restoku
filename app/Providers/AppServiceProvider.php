@@ -6,6 +6,7 @@ use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
+use Spatie\Activitylog\Models\Activity;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -31,7 +32,7 @@ class AppServiceProvider extends ServiceProvider
         });
 
         // Auto-assign tenant_id to activity logs
-        \Spatie\Activitylog\Models\Activity::creating(function ($activity) {
+        Activity::creating(function ($activity) {
             if (auth()->check()) {
                 $activity->tenant_id = auth()->user()->tenant_id;
             }

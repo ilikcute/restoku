@@ -4,14 +4,14 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Requests\Api\Public\StorePublicOrderRequest;
 use App\Http\Resources\Api\Master\ProductResource;
-use App\Interfaces\PublicMenuRepositoryInterface;
+use App\Repositories\PublicMenuRepository;
 use Illuminate\Http\Request;
 
 class PublicMenuController extends BaseApiController
 {
-    protected PublicMenuRepositoryInterface $publicMenuRepository;
+    protected PublicMenuRepository $publicMenuRepository;
 
-    public function __construct(PublicMenuRepositoryInterface $publicMenuRepository)
+    public function __construct(PublicMenuRepository $publicMenuRepository)
     {
         $this->publicMenuRepository = $publicMenuRepository;
     }

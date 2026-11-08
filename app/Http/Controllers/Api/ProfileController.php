@@ -5,14 +5,14 @@ namespace App\Http\Controllers\Api;
 use App\Http\Requests\Api\Profile\UpdatePasswordRequest;
 use App\Http\Requests\Api\Profile\UpdateProfileRequest;
 use App\Http\Resources\Api\UserResource;
-use App\Interfaces\ProfileRepositoryInterface;
+use App\Repositories\ProfileRepository;
 use Illuminate\Http\Request;
 
 class ProfileController extends BaseApiController
 {
-    protected ProfileRepositoryInterface $profileRepository;
+    protected ProfileRepository $profileRepository;
 
-    public function __construct(ProfileRepositoryInterface $profileRepository)
+    public function __construct(ProfileRepository $profileRepository)
     {
         $this->profileRepository = $profileRepository;
     }

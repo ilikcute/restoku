@@ -32,9 +32,8 @@ class InventoryService
             ->first();
 
         $nextNumber = 1;
-        if ($lastPurchase) {
-            $lastNumber = (int) str_replace($datePrefix, '', $lastPurchase->purchase_number);
-            $nextNumber = $lastNumber + 1;
+        if ($lastPurchase && preg_match('/(\d+)$/', $lastPurchase->purchase_number, $matches)) {
+            $nextNumber = ((int) $matches[1]) + 1;
         }
 
         return $datePrefix.str_pad($nextNumber, 4, '0', STR_PAD_LEFT);
@@ -301,6 +300,15 @@ class InventoryService
                         'return_user_id' => $userId,
                     ]);
 
+                    // Hubungkan refund kas ke shift kasir yang sedang aktif
+                    $activeShift = Shift::where('tenant_id', $order->tenant_id)
+                        ->where('status', 'open')
+                        ->where('user_id', $userId)
+                        ->first()
+                        ?? Shift::where('tenant_id', $order->tenant_id)
+                            ->where('status', 'open')
+                            ->first();
+
                     // Record Refund Transaction (Expense)
                     $this->recordTransaction(
                         $order->tenant_id,
@@ -310,7 +318,10 @@ class InventoryService
                         $totalReturnAmount,
                         "Refund Penjualan (Retur): {$order->order_number}",
                         get_class($order),
-                        $order->id
+                        $order->id,
+                        null,
+                        null,
+                        $activeShift?->id
                     );
                 }
 

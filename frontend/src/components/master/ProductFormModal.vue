@@ -213,10 +213,9 @@
 
     <template #footer>
       <div class="flex gap-3 p-4 pt-2 border-t border-slate-50">
-        <Button :label="$t('common.cancel')" text class="!rounded-xl !text-slate-400 hover:!bg-slate-100"
+        <AppButton variant="dialog-cancel" :label="$t('common.cancel')"
           @click="emit('update:visible', false)" />
-        <Button :label="props.product ? $t('common.edit') : $t('common.save')" icon="pi pi-check" :loading="saving"
-          class="!rounded-xl !bg-emerald-600 !border-none !px-10 h-12 font-bold shadow-lg shadow-emerald-100"
+        <AppButton variant="dialog-save" :label="props.product ? $t('common.edit') : $t('common.save')" icon="pi pi-check" :loading="saving"
           @click="save" />
       </div>
     </template>

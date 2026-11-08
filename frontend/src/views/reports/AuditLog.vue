@@ -59,7 +59,9 @@
 
             <Column header="Detail" class="w-20 text-center">
               <template #body="{ data }">
-                <Button icon="pi pi-eye" text rounded @click="showDetail(data)" />
+                <div class="flex justify-center">
+                  <AppButton variant="table-view" @click="showDetail(data)" v-tooltip.top="'Detail'" />
+                </div>
               </template>
             </Column>
           </AppDataTable>

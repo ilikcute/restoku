@@ -2,11 +2,10 @@
 
 namespace App\Repositories;
 
-use App\Interfaces\UserRepositoryInterface;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 
-class UserRepository implements UserRepositoryInterface
+class UserRepository
 {
     public function getAllByTenant(int $tenantId, ?string $search = null, ?int $perPage = null)
     {
