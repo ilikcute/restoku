@@ -53,12 +53,11 @@
                 @click="toggleSidebar"
                 :class="[
                     layoutTheme.sidebar.toggleBtn,
-                    'shrink-0 flex items-center justify-center',
-                    isCollapsed ? 'w-10 h-10 mx-auto' : 'p-1.5',
+                    isCollapsed ? 'w-10 h-10 mx-auto' : 'w-8 h-8',
                 ]"
                 :title="isCollapsed ? 'Perbesar Menu' : 'Perkecil Menu'"
             >
-                <i class="pi pi-bars text-base"></i>
+                <i class="pi pi-bars text-sm"></i>
             </button>
         </div>
 

@@ -1,7 +1,7 @@
 <template>
   <header
     :class="[
-      'flex min-h-[4rem] py-3 shrink-0 items-center justify-between px-4 md:px-6 transition-all duration-300 z-20',
+      'flex h-16 shrink-0 items-center justify-between px-4 md:px-6 transition-all duration-300 z-20',
       layoutTheme.header.wrapper
     ]">
     <div class="flex items-center gap-4 flex-1">
@@ -18,7 +18,7 @@
       <div id="app-header-title" class="flex-1 min-w-0"></div>
 
       <!-- Greeting Section (Hidden when page title exists) -->
-      <div id="app-header-greeting" class="hidden lg:flex flex-col items-start">
+      <div id="app-header-greeting" class="hidden lg:flex flex-col items-start justify-center">
         <div class="flex items-center gap-1.5">
           <span :class="['text-sm font-medium', layoutTheme.header.greeting]">{{ $t('header.greeting') }},</span>
           <span :class="['text-sm', layoutTheme.header.greetingUser]">{{ authStore.user?.attributes?.name?.split(' ')[0] || 'Admin'
@@ -28,12 +28,12 @@
             {{ tenant.name ? 'di ' : '' }}<span :class="layoutTheme.header.greetingTenant">{{ tenant.name }}</span>.
           </span>
         </div>
-        <p class="text-[10px] mt-0.5 flex items-center gap-2">
+        <p class="text-[11px] mt-0.5 flex items-center gap-2">
           <span :class="['flex items-center', layoutTheme.header.dateText]">
             <i :class="['pi pi-calendar text-[10px] mr-1', layoutTheme.header.calendarIcon]"></i>
             {{ todayFormatted }}
           </span>
-          <span :class="['w-px h-2', layoutTheme.header.dateDivider]"></span>
+          <span :class="['w-px h-2.5', layoutTheme.header.dateDivider]"></span>
           <span :class="['flex items-center', layoutTheme.header.timeText]">
             <i :class="['pi pi-clock text-[10px] mr-1', layoutTheme.header.clockIcon]"></i>
             {{ currentTime }}
@@ -50,24 +50,24 @@
 
       <!-- Shift Badge -->
       <Tag v-if="shiftStore.activeShift" icon="pi pi-clock" :value="$t('header.shift_open')"
-        :class="['hidden sm:flex !rounded-xl px-3 py-1.5', layoutTheme.header.shiftBadge]" />
+        :class="['hidden sm:flex !rounded-xl px-3 py-1', layoutTheme.header.shiftBadge]" />
 
       <!-- Settings Icon -->
-      <button :class="['p-2.5 transition-colors', layoutTheme.header.settingsBtn]"
+      <button :class="['p-2 rounded-lg transition-colors', layoutTheme.header.settingsBtn]"
         @click="() => router.push('/settings/tenant')">
-        <i class="pi pi-cog text-lg"></i>
+        <i class="pi pi-cog text-base"></i>
       </button>
 
       <!-- Divider -->
-      <div :class="['h-8 w-px mx-1 hidden md:block', layoutTheme.header.divider]"></div>
+      <div :class="['h-6 w-px mx-1 hidden md:block', layoutTheme.header.divider]"></div>
 
       <!-- User Profile -->
       <button
-        :class="['flex items-center gap-2.5 p-1.5 pr-3 transition-colors', layoutTheme.header.userBtn]"
+        :class="['flex items-center gap-2.5 p-1.5 pr-2.5 transition-colors', layoutTheme.header.userBtn]"
         @click="toggleUserMenu">
         <img
           :src="authStore.user?.attributes?.avatar_url || `https://ui-avatars.com/api/?name=${authStore.user?.attributes?.name || 'Admin'}&background=f97316&color=fff&size=64`"
-          alt="User" :class="['w-9 h-9 rounded-full border-2', layoutTheme.header.userAvatarBorder]" />
+          alt="User" :class="['w-8 h-8 rounded-full border', layoutTheme.header.userAvatarBorder]" />
         <div class="text-left overflow-hidden md:block">
           <p :class="['text-xs truncate leading-tight', layoutTheme.header.userName]">
             {{ authStore.user?.attributes?.name?.split(' ')[0] || 'Admin' }}
@@ -77,7 +77,7 @@
           </p>
         </div>
       </button>
-      <Menu ref="userMenu" :model="userMenuItems" popup class="!rounded-xl !shadow-xl !border-slate-800 !bg-slate-900" />
+      <Menu ref="userMenu" :model="userMenuItems" popup class="!rounded-xl !shadow-xl !border-slate-200 !bg-white" />
     </div>
   </header>
 </template>
