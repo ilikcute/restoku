@@ -6,11 +6,10 @@
                 @click="openDialog()" />
         </template>
 
-        <div class="space-y-1">
+        <div class="space-y-4">
             <!-- Data Table -->
-            <div class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
-                <AppDataTable framed :value="rows" :loading="loading" lazy paginator :rows="rowsPerPage" :first="first"
-                    :totalRecords="totalRecords" @page="onPage" stripedRows class="app-table">
+            <AppDataTable framed :value="rows" :loading="loading" lazy paginator :rows="rowsPerPage" :first="first"
+                :totalRecords="totalRecords" @page="onPage" stripedRows class="app-table">
                     <Column field="adjustment_number" header="Nomor" sortable class="font-bold text-primary-600" />
                     <Column field="adjustment_date" :header="$t('common.date')" sortable>
                         <template #body="{ data }">{{
@@ -41,7 +40,6 @@
                         </template>
                     </Column>
                 </AppDataTable>
-            </div>
         </div>
 
         <!-- Adjustment Dialog -->

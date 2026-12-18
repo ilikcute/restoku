@@ -17,7 +17,7 @@
             v-if="syncableCount > 0"
             :label="`Sinkronkan Semua Selisih (${syncableCount})`"
             icon="pi pi-sync"
-            severity="warning"
+            severity="warn"
             @click="confirmSyncAll"
             :loading="syncingAll"
             class="!rounded-xl shadow-sm !text-xs !py-2"
@@ -331,7 +331,7 @@
                     label="Sinkronkan"
                     icon="pi pi-sync"
                     size="small"
-                    severity="warning"
+                    severity="warn"
                     outlined
                     class="!text-xs !py-1 !px-2.5"
                     :loading="syncingId === data.id"
@@ -445,7 +445,7 @@
               v-if="selectedOrder?.can_sync && selectedOrder?.id"
               label="Sinkronkan Sekarang"
               icon="pi pi-sync"
-              severity="warning"
+              severity="warn"
               :loading="syncingId === selectedOrder.id"
               @click="syncSingle(selectedOrder); detailVisible = false;"
             />

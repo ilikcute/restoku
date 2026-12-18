@@ -150,12 +150,25 @@ class RolePermissionSeeder extends Seeder
             'edit-profile',
         ]);
 
-        // Cashier - Terbatas sesuai permintaan terakhir
+        // Cashier - Operasional kasir harian (POS, Shift, Pesanan, Retur Penjualan & Profil)
         $cashierRole = Role::firstOrCreate(['name' => 'cashier']);
         $cashierRole->syncPermissions([
             'view-dashboard',
-            'view-master-data',
+            'view-dashboard-stats',
+            'view-pos',
+            'view-shifts',
+            'manage-shifts',
+            'view-sales',
+            'view-orders',
+            'create-order',
+            'create-orders',
+            'view-order-receipt',
+            'view-sales-returns',
             'view-products',
+            'view-customers',
+            'create-customers',
+            'view-profile',
+            'edit-profile',
         ]);
 
         $this->command->info('✅ Role & Permission berhasil dibuat!');

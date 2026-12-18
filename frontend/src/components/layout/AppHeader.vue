@@ -49,12 +49,15 @@
       <div id="app-header-actions" class="flex items-center gap-2 mr-1 md:mr-2"></div>
 
       <!-- Shift Badge -->
-      <Tag v-if="shiftStore.activeShift" icon="pi pi-clock" :value="$t('header.shift_open')"
-        :class="['hidden sm:flex !rounded-xl px-3 py-1', layoutTheme.header.shiftBadge]" />
+      <router-link v-if="shiftStore.activeShift" to="/sales/shifts" class="hidden sm:inline-flex">
+        <Tag icon="pi pi-clock" :value="$t('header.shift_open')"
+          :class="['!rounded-lg px-2.5 py-1 cursor-pointer hover:opacity-90 transition-opacity', layoutTheme.header.shiftBadge]" />
+      </router-link>
 
       <!-- Settings Icon -->
-      <button :class="['p-2 rounded-lg transition-colors', layoutTheme.header.settingsBtn]"
-        @click="() => router.push('/settings/tenant')">
+      <button v-if="settingsRoute" :class="['p-2 rounded-lg transition-colors', layoutTheme.header.settingsBtn]"
+        v-tooltip.bottom="$t('common.settings')"
+        @click="() => router.push(settingsRoute)">
         <i class="pi pi-cog text-base"></i>
       </button>
 
@@ -118,6 +121,15 @@ const todayFormatted = computed(() => {
 });
 
 const permissions = computed(() => authStore.user?.attributes?.permissions || []);
+const settingsRoute = computed(() => {
+  if (permissions.value.includes('view-business-profile') || permissions.value.includes('manage-tenant-settings')) {
+    return '/settings/tenant';
+  }
+  if (permissions.value.includes('view-profile')) {
+    return '/settings/profile';
+  }
+  return null;
+});
 const tenant = computed(() => authStore.user?.relationships?.tenant?.data?.attributes || {});
 const userInitials = computed(() => {
   const name = (authStore.user?.attributes?.name || 'Admin').trim();

@@ -27,13 +27,12 @@ const router = createRouter({
       component: () => import('@/layouts/AppLayout.vue'),
       meta: { auth: true },
       children: [
-        { path: '', redirect: '/dashboard' },
+        { path: '', redirect: () => getDefaultHomeRoute(useAuthStore().user) },
         { path: 'dashboard', name: 'dashboard', component: () => import('@/views/Dashboard.vue'), meta: { auth: true, permission: 'view-dashboard' } },
         
         // Master Data
         { path: 'master/products', name: 'products', component: () => import('@/views/master/Products.vue'), meta: { auth: true, permission: 'view-products' } },
         { path: 'master/categories', name: 'categories', component: () => import('@/views/master/Categories.vue'), meta: { auth: true, permission: 'view-categories' } },
-        { path: 'master/brands', name: 'brands', component: () => import('@/views/master/Brands.vue'), meta: { auth: true, permission: 'view-master-data' } }, // Keep for safety
         { path: 'master/units', name: 'units', component: () => import('@/views/master/Units.vue'), meta: { auth: true, permission: 'view-units' } },
         { path: 'master/suppliers', name: 'suppliers', component: () => import('@/views/master/Suppliers.vue'), meta: { auth: true, permission: 'view-suppliers' } },
         { path: 'master/customers', name: 'customers', component: () => import('@/views/master/Customers.vue'), meta: { auth: true, permission: 'view-customers' } },
@@ -46,7 +45,7 @@ const router = createRouter({
         
         // Sales
         { path: 'sales/shifts', name: 'shifts', component: () => import('@/views/sales/ShiftManager.vue'), meta: { auth: true, permission: 'view-shifts' } },
-        { path: 'sales/import', name: 'import-transactions', component: () => import('@/views/sales/ImportTransactions.vue'), meta: { auth: true, permission: 'view-orders' } },
+        { path: 'sales/import', name: 'import-transactions', component: () => import('@/views/sales/ImportTransactions.vue'), meta: { auth: true, permission: ['create-orders', 'create-order'] } },
         { path: 'sales/orders', name: 'orders', component: () => import('@/views/sales/Orders.vue'), meta: { auth: true, permission: 'view-orders' } },
         { path: 'sales/orders/:id', name: 'order-detail', component: () => import('@/views/sales/OrderDetail.vue'), meta: { auth: true, permission: 'view-orders' } },
         { path: 'sales/returns', name: 'sales-returns', component: () => import('@/views/shared/Returns.vue'), meta: { auth: true, permission: 'view-sales-returns' }, props: { type: 'order' } },
@@ -68,10 +67,10 @@ const router = createRouter({
         { path: 'reports/purchases', name: 'reports-purchases', component: () => import('@/views/reports/PurchaseReport.vue'), meta: { auth: true, permission: 'view-report-purchases' } },
         { path: 'reports/sales-returns', name: 'reports-sales-returns', component: () => import('@/views/reports/SalesReturnReport.vue'), meta: { auth: true, permission: 'view-report-returns' } },
         { path: 'reports/purchase-returns', name: 'reports-purchase-returns', component: () => import('@/views/reports/PurchaseReturnReport.vue'), meta: { auth: true, permission: 'view-report-returns' } },
-        { path: 'reports/tax', name: 'reports-tax', component: () => import('@/views/reports/TaxReport.vue'), meta: { auth: true, permission: 'view-report-tax' }, props: { fixed: false } },
-        { path: 'reports/tax-fixed', name: 'reports-tax-fixed', component: () => import('@/views/reports/TaxReport.vue'), meta: { auth: true, permission: 'view-report-tax' }, props: { fixed: true } },
-        { path: 'reports/reconciliation', name: 'reports-reconciliation', component: () => import('@/views/reports/DpkadReconciliation.vue'), meta: { auth: true, permission: 'view-reports' } },
-        { path: 'reports/audit-logs', name: 'reports-audit', component: () => import('@/views/reports/AuditLog.vue'), meta: { auth: true, permission: 'view-reports' } },
+        { path: 'reports/tax', name: 'reports-tax', component: () => import('@/views/reports/TaxReport.vue'), meta: { auth: true, permission: 'view-report-tax' } },
+        { path: 'reports/tax-fixed', redirect: { name: 'reports-tax', query: { mode: 'fixed' } } },
+        { path: 'reports/reconciliation', name: 'reports-reconciliation', component: () => import('@/views/reports/DpkadReconciliation.vue'), meta: { auth: true, permission: 'sync-dpkad' } },
+        { path: 'reports/audit-logs', name: 'reports-audit', component: () => import('@/views/reports/AuditLog.vue'), meta: { auth: true, permission: 'view-audit-logs' } },
         
         // Settings
         { path: 'settings/profile', name: 'profile', component: () => import('@/views/settings/Profile.vue'), meta: { auth: true, permission: 'view-profile' } },
@@ -97,6 +96,31 @@ const router = createRouter({
   ]
 });
 
+export function isCashierUser(user) {
+  return (
+    user?.attributes?.role === 'cashier' ||
+    user?.attributes?.roles?.includes('cashier') ||
+    user?.roles?.includes('cashier')
+  );
+}
+
+export function getDefaultHomeRoute(user) {
+  const perms = user?.attributes?.permissions || [];
+  if (isCashierUser(user)) {
+    if (perms.includes('view-pos')) return '/sales/pos';
+    if (perms.includes('view-shifts')) return '/sales/shifts';
+  }
+  return '/dashboard';
+}
+
+function hasRoutePermission(permissions, required) {
+  if (!required) return true;
+  if (Array.isArray(required)) {
+    return required.some((perm) => permissions.includes(perm));
+  }
+  return permissions.includes(required);
+}
+
 router.beforeEach(async (to) => {
   const authStore = useAuthStore();
   if (authStore.token && !authStore.user) {
@@ -112,33 +136,30 @@ router.beforeEach(async (to) => {
   }
 
   if (to.meta.guest && authStore.isAuthenticated) {
-    return '/dashboard';
+    return getDefaultHomeRoute(authStore.user);
   }
 
   if (to.meta.permission) {
     const permissions = authStore.user?.attributes?.permissions ?? null;
 
-    if (permissions !== null && !permissions.includes(to.meta.permission)) {
-      if (to.name !== 'dashboard') {
-        return { name: 'dashboard' };
+    if (permissions !== null && !hasRoutePermission(permissions, to.meta.permission)) {
+      const fallback = getDefaultHomeRoute(authStore.user);
+      if (to.path !== fallback) {
+        return fallback;
       }
     }
   }
 
   // Guard: Kasir harus punya shift aktif sebelum masuk POS
-  if (to.name === 'pos' && authStore.isAuthenticated) {
-    const user = authStore.user;
-    const isCashier = user?.roles?.includes('cashier') || user?.attributes?.roles?.includes('cashier');
-    if (isCashier) {
-      try {
-        const res = await shiftApi.getCurrent();
-        const shift = res?.data?.data;
-        if (!shift || shift.is_expired) {
-          return { name: 'shifts' };
-        }
-      } catch (e) {
-        // Jika gagal fetch (offline), biarkan masuk — POS punya mode offline
+  if (to.name === 'pos' && authStore.isAuthenticated && isCashierUser(authStore.user)) {
+    try {
+      const res = await shiftApi.getCurrent();
+      const shift = res?.data?.data;
+      if (!shift || shift.is_expired) {
+        return { name: 'shifts' };
       }
+    } catch (e) {
+      // Jika gagal fetch (offline), biarkan masuk — POS punya mode offline
     }
   }
 

@@ -108,8 +108,8 @@
                 :style="{ width: '500px' }"
                 :header="form.id ? 'Edit Transaksi' : 'Transaksi Baru'"
                 :modal="true"
-                class="p-fluid !rounded-3xl overflow-hidden shadow-2xl"
-                pt:root:class="!rounded-3xl"
+                class="p-fluid !rounded-xl overflow-hidden shadow-2xl"
+                pt:root:class="!rounded-xl"
                 pt:header:class="!bg-slate-50 !p-6 !border-b !border-slate-100"
                 pt:content:class="!p-6"
             >

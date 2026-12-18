@@ -10,7 +10,7 @@
 
     <!-- Main Login Card -->
     <div class="flex-1 flex items-center justify-center px-4 pb-8 md:pb-12">
-      <div class="w-full max-w-md md:max-w-lg lg:max-w-xl bg-white rounded-3xl shadow-2xl overflow-hidden">
+      <div class="w-full max-w-md md:max-w-lg lg:max-w-xl bg-white rounded-2xl shadow-2xl overflow-hidden">
         <div class="p-8 md:p-10 lg:p-12">
 
           <!-- Title -->
@@ -48,11 +48,11 @@
 
             <!-- Login Button -->
             <Button type="submit" :label="$t('auth.login_button')" :loading="authStore.loading" class="w-full !bg-orange-500 hover:!bg-orange-600 active:!bg-orange-700 !border-none
-                     text-white font-semibold py-3.5 text-base rounded-2xl shadow-md transition-all" size="large" />
+                     text-white font-semibold py-3.5 text-base !rounded-xl shadow-md transition-all" size="large" />
 
             <!-- Error Message -->
             <div v-if="authStore.error"
-              class="text-red-600 text-sm text-center bg-red-50 p-4 rounded-2xl border border-red-100" role="alert">
+              class="text-red-600 text-sm text-center bg-red-50 p-4 rounded-xl border border-red-100" role="alert">
               {{ authStore.error }}
             </div>
           </form>
@@ -78,6 +78,7 @@
 <script setup>
 import { reactive } from 'vue';
 import { useRouter } from 'vue-router';
+import { getDefaultHomeRoute } from '@/router';
 import { useAuthStore } from '@/stores/auth';
 
 import InputText from 'primevue/inputtext';
@@ -102,7 +103,7 @@ const handleLogin = async () => {
 
   try {
     await authStore.login(form);
-    router.push('/dashboard');
+    router.push(getDefaultHomeRoute(authStore.user));
   } catch (err) {
     console.error('Login error:', err);
   }

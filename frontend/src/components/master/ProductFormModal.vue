@@ -1,9 +1,9 @@
 <template>
   <Dialog :visible="visible" @update:visible="emit('update:visible', $event)" modal :header="title"
-    :style="{ width: '50rem' }" pt:root:class="!rounded-3xl shadow-2xl"
+    :style="{ width: '50rem' }" pt:root:class="!rounded-xl shadow-2xl"
     pt:header:class="!bg-slate-50 !p-6 !border-b !border-slate-100" pt:content:class="!p-0">
 
-    <div class="p-6 space-y-8 max-h-[75vh] overflow-y-auto no-scrollbar">
+    <div class="p-6 space-y-8 max-h-[75vh] overflow-y-auto app-scrollbar">
       <!-- Section: Basic Info -->
       <section class="space-y-4">
         <div class="flex items-center gap-2 mb-2">
@@ -102,11 +102,11 @@
             <p class="text-[10px] font-black text-rose-600 uppercase tracking-widest italic border-b border-rose-100 pb-2">Harga Online (Ojol)</p>
             <div class="space-y-4">
               <div class="space-y-1.5">
-                <label class="text-[9px] font-bold text-slate-400 uppercase tracking-tighter">{{ $t('product.ojol_price') }}</label>
+                <label class="text-[11px] font-semibold text-slate-500 uppercase">{{ $t('product.ojol_price') }}</label>
                 <InputNumber v-model="form.ojol_price" mode="currency" currency="IDR" locale="id-ID" class="w-full" pt:root:class="w-full" pt:input:class="!w-full !rounded-xl !bg-white !p-3 !text-sm !border-slate-200" />
               </div>
               <div class="space-y-1.5">
-                <label class="text-[9px] font-bold text-slate-400 uppercase tracking-tighter">{{ $t('product.ojol_discount') }}</label>
+                <label class="text-[11px] font-semibold text-slate-500 uppercase">{{ $t('product.ojol_discount') }}</label>
                 <InputNumber v-model="form.ojol_discount" mode="currency" currency="IDR" locale="id-ID" class="w-full" pt:root:class="w-full" pt:input:class="!w-full !rounded-xl !bg-white !p-3 !text-sm !border-slate-200" />
               </div>
             </div>
@@ -115,11 +115,11 @@
             <p class="text-[10px] font-black text-blue-600 uppercase tracking-widest italic border-b border-blue-100 pb-2">Harga Grosir (Wholesale)</p>
             <div class="space-y-4">
               <div class="space-y-1.5">
-                <label class="text-[9px] font-bold text-slate-400 uppercase tracking-tighter">{{ $t('product.wholesale_price') }}</label>
+                <label class="text-[11px] font-semibold text-slate-500 uppercase">{{ $t('product.wholesale_price') }}</label>
                 <InputNumber v-model="form.wholesale_price" mode="currency" currency="IDR" locale="id-ID" class="w-full" pt:root:class="w-full" pt:input:class="!w-full !rounded-xl !bg-white !p-3 !text-sm !border-slate-200" />
               </div>
               <div class="space-y-1.5">
-                <label class="text-[9px] font-bold text-slate-400 uppercase tracking-tighter">{{ $t('product.wholesale_discount') }}</label>
+                <label class="text-[11px] font-semibold text-slate-500 uppercase">{{ $t('product.wholesale_discount') }}</label>
                 <InputNumber v-model="form.wholesale_discount" mode="currency" currency="IDR" locale="id-ID" class="w-full" pt:root:class="w-full" pt:input:class="!w-full !rounded-xl !bg-white !p-3 !text-sm !border-slate-200" />
               </div>
             </div>
@@ -146,23 +146,23 @@
         
         <div class="grid gap-4 md:grid-cols-3 bg-slate-50 p-5 rounded-2xl border border-slate-100">
           <div class="space-y-1.5">
-            <label class="text-[9px] font-bold text-slate-400 uppercase">{{ $t('product.minimum_stock') }}</label>
+            <label class="text-[11px] font-semibold text-slate-500 uppercase">{{ $t('product.minimum_stock') }}</label>
             <InputNumber v-model="form.minimum_stock" class="w-full" pt:input:class="!w-full !rounded-xl !bg-white !p-3 !border-slate-200" />
           </div>
           <div class="space-y-1.5">
-            <label class="text-[9px] font-bold text-slate-400 uppercase">{{ $t('product.maximum_stock') }}</label>
+            <label class="text-[11px] font-semibold text-slate-500 uppercase">{{ $t('product.maximum_stock') }}</label>
             <InputNumber v-model="form.maximum_stock" class="w-full" pt:input:class="!w-full !rounded-xl !bg-white !p-3 !border-slate-200" />
           </div>
           <div class="space-y-1.5">
-            <label class="text-[9px] font-bold text-slate-400 uppercase">{{ $t('product.reorder_quantity') }}</label>
+            <label class="text-[11px] font-semibold text-slate-500 uppercase">{{ $t('product.reorder_quantity') }}</label>
             <InputNumber v-model="form.reorder_quantity" class="w-full" pt:input:class="!w-full !rounded-xl !bg-white !p-3 !border-slate-200" />
           </div>
           <div class="space-y-1.5">
-            <label class="text-[9px] font-bold text-slate-400 uppercase">{{ $t('product.safety_stock') }}</label>
+            <label class="text-[11px] font-semibold text-slate-500 uppercase">{{ $t('product.safety_stock') }}</label>
             <InputNumber v-model="form.safety_stock" class="w-full" pt:input:class="!w-full !rounded-xl !bg-white !p-3 !border-slate-200" />
           </div>
           <div class="space-y-1.5">
-            <label class="text-[9px] font-bold text-slate-400 uppercase">{{ $t('product.lead_time') }} (Hari)</label>
+            <label class="text-[11px] font-semibold text-slate-500 uppercase">{{ $t('product.lead_time') }} (Hari)</label>
             <InputNumber v-model="form.lead_time" class="w-full" pt:input:class="!w-full !rounded-xl !bg-white !p-3 !border-slate-200" />
           </div>
         </div>

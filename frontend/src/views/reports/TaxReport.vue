@@ -17,7 +17,18 @@
                 @search="loadReport"
                 @export-excel="exportExcel"
                 @export-pdf="exportPdf"
-            />
+            >
+                <template #actions>
+                    <SelectButton
+                        v-model="reportMode"
+                        :options="modeOptions"
+                        optionLabel="label"
+                        optionValue="value"
+                        :allowEmpty="false"
+                        size="small"
+                    />
+                </template>
+            </ReportFilterBar>
 
             <!-- Tax Report Table -->
             <Card class="border border-slate-200/80 shadow-xs !rounded-2xl overflow-hidden bg-white">
@@ -298,7 +309,9 @@ import ReportFilterBar from "@/components/report/ReportFilterBar.vue";
 import EmptyState from "@/components/ui/EmptyState.vue";
 import Card from "primevue/card";
 import Column from "primevue/column";
+import SelectButton from "primevue/selectbutton";
 import { ref, onMounted, computed, watch } from "vue";
+import { useRoute, useRouter } from "vue-router";
 import { useToast } from "primevue/usetoast";
 import { money, formatDateId, formatDatePayload, downloadBlob } from "@/utils/formatters";
 
@@ -306,37 +319,48 @@ const props = defineProps({
     fixed: { type: Boolean, default: false },
 });
 
+const route = useRoute();
+const router = useRouter();
+const modeOptions = [
+    { label: "Data Tersinkron", value: "normal" },
+    { label: "Database DPKAD (Fixed)", value: "fixed" },
+];
+const reportMode = ref(
+    props.fixed || route.query.mode === "fixed" ? "fixed" : "normal",
+);
+const isFixed = computed(() => reportMode.value === "fixed");
+
 const pageTitle = computed(() =>
-    props.fixed ? "Laporan Pajak Fixed (DPKAD)" : "Laporan Pajak (DPKAD)",
+    isFixed.value ? "Laporan Pajak Fixed (DPKAD)" : "Laporan Pajak (DPKAD)",
 );
 const breadcrumbLabel = computed(() =>
-    props.fixed ? "Laporan Pajak Fixed" : "Laporan Pajak",
+    isFixed.value ? "Laporan Pajak Fixed" : "Laporan Pajak",
 );
 const recapTitle = computed(() =>
-    props.fixed
+    isFixed.value
         ? "Rekapitulasi Penjualan Terlapor Fixed (TAX)"
         : "Rekapitulasi Penjualan Terlapor (TAX)",
 );
 const recapSubtitle = computed(() =>
-    props.fixed
+    isFixed.value
         ? "Membaca data langsung dari database DPKAD (resto_dpkad)"
         : "Hanya menampilkan data yang sudah disinkronkan ke DPKAD",
 );
 const emptyRecapMessage = computed(() =>
-    props.fixed
+    isFixed.value
         ? "Tidak ada data transaksi di database DPKAD untuk periode ini."
         : "Tidak ada data transaksi yang tersinkron untuk periode ini.",
 );
 const detailTitle = computed(() =>
-    props.fixed ? "Rincian Transaksi Terlapor DPKAD" : "Rincian Transaksi Terlapor",
+    isFixed.value ? "Rincian Transaksi Terlapor DPKAD" : "Rincian Transaksi Terlapor",
 );
 const detailSubtitle = computed(() =>
-    props.fixed
+    isFixed.value
         ? "Daftar struk/bill yang tersimpan di database resto_dpkad"
         : "Daftar struk/bill yang ditarik ke dalam pelaporan pajak",
 );
 const emptyDetailMessage = computed(() =>
-    props.fixed
+    isFixed.value
         ? "Tidak ada detail faktur transaksi di database DPKAD."
         : "Tidak ada detail faktur transaksi.",
 );
@@ -392,14 +416,14 @@ async function loadReport() {
             start_date: formatDatePayload(dates.value[0]),
             end_date: formatDatePayload(dates.value[1]),
         };
-        const endpoint = props.fixed ? "/reports/tax-fixed" : "/reports/tax";
+        const endpoint = isFixed.value ? "/reports/tax-fixed" : "/reports/tax";
         const response = await axios.get(endpoint, { params });
         reportData.value = response.data.data || [];
     } catch (error) {
         toast.add({
             severity: "error",
             summary: "Gagal",
-            detail: props.fixed
+            detail: isFixed.value
                 ? "Gagal memuat laporan pajak fixed."
                 : "Gagal memuat laporan pajak.",
             life: 3000,
@@ -410,18 +434,18 @@ async function loadReport() {
 }
 
 async function exportExcel() {
-    const url = props.fixed
+    const url = isFixed.value
         ? "/reports/export/tax-fixed-excel"
         : "/reports/export/tax-excel";
-    const prefix = props.fixed ? "Laporan_Pajak_Fixed" : "Laporan_Pajak";
+    const prefix = isFixed.value ? "Laporan_Pajak_Fixed" : "Laporan_Pajak";
     await downloadFile(url, prefix, "xlsx", exportingExcel);
 }
 
 async function exportPdf() {
-    const url = props.fixed
+    const url = isFixed.value
         ? "/reports/export/tax-fixed-pdf"
         : "/reports/export/tax-pdf";
-    const prefix = props.fixed ? "Laporan_Pajak_Fixed" : "Laporan_Pajak";
+    const prefix = isFixed.value ? "Laporan_Pajak_Fixed" : "Laporan_Pajak";
     await downloadFile(url, prefix, "pdf", exportingPdf);
 }
 
@@ -456,10 +480,21 @@ async function downloadFile(url, prefix, type = "xlsx", loadingRef) {
     }
 }
 
+watch(reportMode, (mode) => {
+    const targetQuery = mode === "fixed" ? { mode: "fixed" } : {};
+    if ((route.query.mode || "normal") !== mode) {
+        router.replace({ query: targetQuery });
+    }
+    loadReport();
+});
+
 watch(
-    () => props.fixed,
-    () => {
-        loadReport();
+    () => route.query.mode,
+    (mode) => {
+        const next = mode === "fixed" ? "fixed" : "normal";
+        if (reportMode.value !== next) {
+            reportMode.value = next;
+        }
     },
 );
 

@@ -4,21 +4,18 @@
         :breadcrumb="[$t('common.inventory'), $t('inventory.alerts')]"
         no-card
     >
-        <div class="space-y-1">
+        <div class="space-y-4">
             <!-- Alerts Table -->
-            <div
-                class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden"
+            <AppDataTable
+                framed
+                :value="rows"
+                :loading="loading"
+                paginator
+                :rows="10"
+                responsiveLayout="stack"
+                breakpoint="960px"
+                stripedRows
             >
-                <AppDataTable
-                    framed
-                    :value="rows"
-                    :loading="loading"
-                    paginator
-                    :rows="10"
-                    responsiveLayout="stack"
-                    breakpoint="960px"
-                    stripedRows
-                >
                     <template #empty>
                         <EmptyState
                             icon="pi pi-thumbs-up"
@@ -124,7 +121,6 @@
                         </template>
                     </Column>
                 </AppDataTable>
-            </div>
         </div>
     </AppPage>
 </template>

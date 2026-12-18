@@ -6,7 +6,7 @@
         <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
             <!-- Export Card -->
             <div
-                class="bg-white p-8 rounded-3xl shadow-sm border border-slate-100 flex flex-col items-center text-center space-y-6 transition-all hover:shadow-md"
+                class="bg-white p-8 rounded-xl shadow-xs border border-slate-200/80 flex flex-col items-center text-center space-y-5 transition-all hover:shadow-sm"
             >
                 <div
                     class="w-20 h-20 bg-emerald-50 rounded-2xl flex items-center justify-center"
@@ -25,7 +25,7 @@
                 <Button
                     label="Unduh Backup Sekarang"
                     icon="pi pi-download"
-                    class="!rounded-2xl !px-8 !py-4 !bg-orange-500 hover:!bg-orange-600 !border-none shadow-lg shadow-orange-200"
+                    class="!rounded-lg !px-6 !py-3 !bg-orange-500 hover:!bg-orange-600 !border-none shadow-sm"
                     :loading="exporting"
                     @click="exportDatabase"
                 />
@@ -33,7 +33,7 @@
 
             <!-- Import Card -->
             <div
-                class="bg-white p-8 rounded-3xl shadow-sm border border-slate-100 flex flex-col items-center text-center space-y-6 transition-all hover:shadow-md"
+                class="bg-white p-8 rounded-xl shadow-xs border border-slate-200/80 flex flex-col items-center text-center space-y-5 transition-all hover:shadow-sm"
             >
                 <div
                     class="w-20 h-20 bg-amber-50 rounded-2xl flex items-center justify-center"
@@ -60,8 +60,8 @@
                 <Button
                     label="Pilih File & Restore"
                     icon="pi pi-refresh"
-                    severity="warning"
-                    class="!rounded-2xl !px-8 !py-4 shadow-lg shadow-amber-200"
+                    severity="warn"
+                    class="!rounded-lg !px-6 !py-3 shadow-sm"
                     :loading="importing"
                     @click="$refs.fileInput.click()"
                 />

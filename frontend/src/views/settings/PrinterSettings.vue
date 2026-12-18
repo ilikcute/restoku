@@ -6,7 +6,7 @@
         <div class="grid gap-6 xl:grid-cols-2">
             <!-- ===== PRINTER KASIR ===== -->
             <div
-                class="bg-white rounded-3xl shadow-sm border border-slate-100 overflow-hidden"
+                class="bg-white rounded-xl shadow-xs border border-slate-200/80 overflow-hidden"
             >
                 <!-- Card Header -->
                 <div
@@ -255,7 +255,7 @@
 
             <!-- ===== PRINTER DAPUR ===== -->
             <div
-                class="bg-white rounded-3xl shadow-sm border border-slate-100 overflow-hidden"
+                class="bg-white rounded-xl shadow-xs border border-slate-200/80 overflow-hidden"
             >
                 <!-- Card Header -->
                 <div
@@ -384,7 +384,7 @@
 
             <!-- ===== SERVER DEFAULTS INFO ===== -->
             <div
-                class="bg-white rounded-3xl shadow-sm border border-slate-100 overflow-hidden"
+                class="bg-white rounded-xl shadow-xs border border-slate-200/80 overflow-hidden"
             >
                 <div
                     class="flex items-center gap-4 px-6 py-5 border-b border-slate-100 bg-sky-50/60"

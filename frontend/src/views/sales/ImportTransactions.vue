@@ -66,7 +66,7 @@
                     <Button 
                         label="Buka Shift di Kasir" 
                         icon="pi pi-external-link" 
-                        severity="warning" 
+                        severity="warn"
                         class="!rounded-lg text-xs !px-3 !py-1 font-bold shadow-xs w-full sm:w-auto"
                     />
                 </router-link>
@@ -87,8 +87,8 @@
                 <!-- Drag and Drop Zone -->
                 <div 
                     v-if="!selectedFile"
-                    class="w-full max-w-lg border-2 border-dashed rounded-3xl p-8 flex flex-col items-center justify-center gap-4 cursor-pointer transition-all duration-300 min-h-[250px] border-slate-200 hover:border-emerald-500 hover:bg-slate-50/50 bg-white group"
-                    :class="isDragging ? '!border-emerald-500 bg-emerald-50/30' : ''"
+                    class="w-full max-w-lg border-2 border-dashed rounded-2xl p-8 flex flex-col items-center justify-center gap-4 cursor-pointer transition-all duration-300 min-h-[250px] border-slate-200 hover:border-orange-500 hover:bg-slate-50/50 bg-white group"
+                    :class="isDragging ? '!border-orange-500 bg-orange-50/30' : ''"
                     @click="triggerFileSelect"
                     @dragover.prevent="onDragOver"
                     @dragleave.prevent="onDragLeave"
@@ -233,7 +233,7 @@
                                     <div class="flex flex-col">
                                         <div class="flex items-center gap-1.5">
                                             <span class="font-bold text-slate-700 text-xs">{{ formatDate(dateItem.date) }}</span>
-                                            <span v-if="!isShiftDate(dateItem.date)" class="text-[9px] font-bold text-rose-600 bg-rose-50 px-1.5 py-0.5 rounded-full border border-rose-200 shrink-0">Beda Shift</span>
+                                            <span v-if="!isShiftDate(dateItem.date)" class="text-[10px] font-semibold text-rose-600 bg-rose-50 px-1.5 py-0.5 rounded-full border border-rose-200 shrink-0">Beda Shift</span>
                                         </div>
                                         <span class="text-[10px] text-slate-400 font-medium">{{ dateItem.count }} Transaksi</span>
                                     </div>
@@ -273,8 +273,8 @@
                                     <div class="flex flex-col">
                                         <div class="flex items-center gap-1.5">
                                             <span class="font-mono font-bold text-slate-700 text-xs">#{{ order.order_number }}</span>
-                                            <span v-if="order.already_imported" class="text-[9px] font-bold text-red-500 bg-red-50 px-1.5 py-0.5 rounded-full border border-red-100">Sudah Diimpor</span>
-                                            <span v-else-if="!isShiftDate(order.date)" class="text-[9px] font-bold text-rose-600 bg-rose-50 px-1.5 py-0.5 rounded-full border border-rose-200">Beda Shift</span>
+                                            <span v-if="order.already_imported" class="text-[10px] font-semibold text-red-500 bg-red-50 px-1.5 py-0.5 rounded-full border border-red-100">Sudah Diimpor</span>
+                                            <span v-else-if="!isShiftDate(order.date)" class="text-[10px] font-semibold text-rose-600 bg-rose-50 px-1.5 py-0.5 rounded-full border border-rose-200">Beda Shift</span>
                                         </div>
                                         <span class="text-[10px] text-slate-400 font-medium">Meja: {{ order.table_number || '-' }} | Tanggal: {{ formatDate(order.date) }}</span>
                                     </div>

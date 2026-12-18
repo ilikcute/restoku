@@ -2,7 +2,9 @@
 
 use App\Models\Tenant;
 use App\Models\User;
+use Database\Seeders\RolePermissionSeeder;
 use Spatie\Permission\Models\Permission;
+use Spatie\Permission\Models\Role;
 
 beforeEach(function () {
     $this->tenant = Tenant::factory()->create();
@@ -156,4 +158,15 @@ test('user without sales returns permission cannot create sales return', functio
         ->postJson('/api/v1/returns/orders', []);
 
     $response->assertForbidden();
+});
+
+test('role permission seeder grants cashier operational permissions and restricts sensitive admin menus', function () {
+    $this->seed(RolePermissionSeeder::class);
+
+    $cashierRole = Role::findByName('cashier');
+    $managerRole = Role::findByName('manager');
+
+    expect($cashierRole->hasAllPermissions(['view-pos', 'view-shifts', 'view-orders', 'create-orders', 'view-sales-returns', 'view-profile']))->toBeTrue()
+        ->and($cashierRole->hasAnyPermission(['sync-dpkad', 'view-audit-logs', 'manage-users', 'manage-roles']))->toBeFalse()
+        ->and($managerRole->hasAnyPermission(['sync-dpkad', 'view-audit-logs']))->toBeFalse();
 });

@@ -5,11 +5,11 @@
     >
         <div class="grid gap-6 xl:grid-cols-2">
             <!-- Profile Information -->
-            <Card class="!rounded-3xl border-none shadow-sm overflow-hidden">
+            <Card class="!rounded-xl overflow-hidden">
                 <template #title>
                     <div class="flex items-center gap-3 px-2 pt-2">
                         <div
-                            class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center"
+                            class="w-10 h-10 rounded-xl bg-orange-50 text-orange-600 flex items-center justify-center"
                         >
                             <i class="pi pi-user text-xl"></i>
                         </div>
@@ -19,16 +19,24 @@
                     </div>
                 </template>
                 <template #content>
-                    <div class="p-2 space-y-1">
+                    <div class="p-2 space-y-4">
                         <!-- Avatar Upload -->
-                        <div class="flex flex-col items-center gap-4 py-2">
+                        <div class="flex flex-col items-center gap-3 py-2">
                             <div class="relative group">
                                 <img
+                                    v-if="profile.avatar_url"
                                     :src="profile.avatar_url"
-                                    class="w-32 h-32 rounded-3xl object-cover border-4 border-white shadow-md transition-transform group-hover:scale-105"
+                                    alt="Avatar"
+                                    class="w-28 h-28 rounded-2xl object-cover border-4 border-white shadow-md transition-transform group-hover:scale-105"
                                 />
                                 <div
-                                    class="absolute inset-0 flex items-center justify-center bg-black/40 rounded-3xl opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
+                                    v-else
+                                    class="w-28 h-28 rounded-2xl bg-orange-500 text-white font-bold text-3xl flex items-center justify-center border-4 border-white shadow-md transition-transform group-hover:scale-105"
+                                >
+                                    {{ profileInitials }}
+                                </div>
+                                <div
+                                    class="absolute inset-0 flex items-center justify-center bg-black/40 rounded-2xl opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
                                 >
                                     <i
                                         class="pi pi-camera text-white text-2xl"
@@ -50,31 +58,30 @@
 
                         <div class="flex flex-col gap-2">
                             <label
-                                class="text-xs font-bold text-slate-400 uppercase tracking-wider ml-1"
+                                class="text-xs font-semibold text-slate-500 uppercase tracking-wider ml-1"
                                 >{{ $t("common.name") }}</label
                             >
                             <InputText
                                 v-model="profile.name"
-                                class="!rounded-xl !bg-slate-50 !border-slate-100 focus:!ring-emerald-500"
+                                class="!rounded-lg"
                                 :placeholder="$t('common.name')"
                             />
                         </div>
                         <div class="flex flex-col gap-2">
                             <label
-                                class="text-xs font-bold text-slate-400 uppercase tracking-wider ml-1"
+                                class="text-xs font-semibold text-slate-500 uppercase tracking-wider ml-1"
                                 >{{ $t("auth.email") }}</label
                             >
                             <InputText
                                 v-model="profile.email"
-                                class="!rounded-xl !bg-slate-50 !border-slate-100 focus:!ring-emerald-500"
+                                class="!rounded-lg"
                                 :placeholder="$t('auth.email')"
                             />
                         </div>
                         <div class="pt-2">
-                            <Button
+                            <AppButton
                                 :label="$t('settings.update_profile')"
                                 icon="pi pi-check"
-                                class="!rounded-xl !px-6"
                                 :loading="savingProfile"
                                 @click="saveProfile"
                             />
@@ -84,7 +91,7 @@
             </Card>
 
             <!-- Change Password -->
-            <Card class="!rounded-3xl border-none shadow-sm overflow-hidden">
+            <Card class="!rounded-xl overflow-hidden">
                 <template #title>
                     <div class="flex items-center gap-3 px-2 pt-2">
                         <div
@@ -144,8 +151,8 @@
                             <Button
                                 :label="$t('settings.change_password')"
                                 icon="pi pi-shield"
-                                severity="warning"
-                                class="!rounded-xl !px-6"
+                                severity="warn"
+                                class="!rounded-lg !px-5"
                                 :loading="savingPassword"
                                 @click="savePassword"
                             />
@@ -155,7 +162,7 @@
             </Card>
 
             <!-- Language Settings -->
-            <Card class="!rounded-3xl border-none shadow-sm overflow-hidden">
+            <Card class="!rounded-xl overflow-hidden">
                 <template #title>
                     <div class="flex items-center gap-3 px-2 pt-2">
                         <div
@@ -195,7 +202,7 @@
 </template>
 
 <script setup>
-import { reactive, ref } from "vue";
+import { computed, reactive, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { useToast } from "primevue/usetoast";
 import AppPage from "@/components/layout/AppPage.vue";
@@ -212,7 +219,12 @@ const toast = useToast();
 const authStore = useAuthStore();
 const savingProfile = ref(false);
 const savingPassword = ref(false);
-const profile = reactive({ name: "", email: "" });
+const profile = reactive({ name: "", email: "", avatar_url: "" });
+const profileInitials = computed(() => {
+    const name = (profile.name || authStore.user?.attributes?.name || "U").trim();
+    const parts = name.split(/\s+/);
+    return (parts[0]?.[0] || "U").toUpperCase() + (parts[1]?.[0] || "").toUpperCase();
+});
 const password = reactive({
     current_password: "",
     password: "",

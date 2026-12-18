@@ -44,9 +44,8 @@
                         </div>
                     </div>
 
-                    <AppDataTable framed
+                    <AppDataTable flat :paginator="false"
                         :value="selected.items || []"
-                        class="app-table"
                         stripedRows
                     >
                         <template #empty>

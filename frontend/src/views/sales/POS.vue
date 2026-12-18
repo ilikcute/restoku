@@ -2,27 +2,27 @@
     <div class="fixed inset-0 z-[100] bg-slate-50 flex flex-col h-screen overflow-hidden text-slate-800">
         <!-- Header -->
         <header
-            class="flex items-center justify-between px-4 py-3 bg-white border-b border-slate-200 shadow-sm shrink-0">
-            <div class="flex items-center gap-4">
+            class="flex items-center justify-between px-3 sm:px-4 h-14 bg-white border-b border-slate-200 shadow-2xs shrink-0">
+            <div class="flex items-center gap-2.5 min-w-0">
                 <Button icon="pi pi-arrow-left" text rounded aria-label="Back to Dashboard"
                     @click="$router.push('/')" />
-                <div class="flex items-center gap-3">
-                    <img v-if="tenant.logo_url" :src="tenant.logo_url" class="h-8 w-8 object-contain rounded" />
-                    <h1 class="text-xl font-black text-slate-900 tracking-tight">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <img v-if="tenant.logo_url" :src="tenant.logo_url" class="h-8 w-8 object-contain rounded-lg shrink-0" />
+                    <h1 class="text-base sm:text-lg font-bold text-slate-900 tracking-tight truncate">
                         {{ tenant.name || "Restoku POS" }}
                     </h1>
                 </div>
             </div>
-            <div class="flex items-center gap-4">
-                <div class="text-right">
-                    <div class="text-sm font-bold text-slate-900">
+            <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+                <div class="hidden sm:block text-right">
+                    <div class="text-sm font-bold text-slate-900 tabular-nums leading-tight">
                         {{ currentTime }}
                     </div>
-                    <div class="text-[10px] text-slate-500 uppercase font-medium tracking-tighter">
+                    <div class="text-[11px] text-slate-500 font-medium leading-tight">
                         {{ currentDate }}
                     </div>
                 </div>
-                <div class="flex items-center gap-2 mr-2">
+                <div class="flex items-center gap-1.5">
                     <!-- Connection Status -->
                     <Tag v-if="!isOnline" value="OFFLINE" severity="danger" icon="pi pi-wifi" class="text-[10px]" />
 
@@ -37,35 +37,43 @@
                         :disabled="!isOnline || isSyncing" />
                 </div>
                 <Button icon="pi pi-external-link" label="Layar Pelanggan" severity="secondary" size="small" outlined
-                    @click="openCustomerDisplay" />
+                    class="hidden md:inline-flex" @click="openCustomerDisplay" />
+                <Button icon="pi pi-external-link" severity="secondary" size="small" outlined aria-label="Layar Pelanggan"
+                    class="md:hidden" v-tooltip.bottom="'Layar Pelanggan'" @click="openCustomerDisplay" />
             </div>
         </header>
 
         <!-- Main Content -->
-        <div class="flex flex-1 overflow-hidden">
+        <div class="relative flex flex-1 overflow-hidden">
             <!-- Left Pane: Products -->
-            <div class="flex flex-col flex-1 min-w-0 p-4 bg-slate-50/50">
+            <div class="flex flex-col flex-1 min-w-0 p-3 sm:p-4 bg-slate-50/70">
                 <!-- Search Bar -->
-                <div class="mb-2 shrink-0">
-                    <InputText v-model="query" class="w-full" :placeholder="$t('pos.search_item')" />
+                <div class="relative mb-3 shrink-0">
+                    <i class="pi pi-search absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm pointer-events-none"></i>
+                    <InputText v-model="query" class="w-full !pl-10 !pr-9 !rounded-xl" :placeholder="$t('pos.search_item')" />
+                    <button v-if="query" type="button" aria-label="Clear search"
+                        class="absolute right-2.5 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full text-slate-400 hover:text-slate-600 hover:bg-slate-100 flex items-center justify-center transition-colors"
+                        @click="query = ''">
+                        <i class="pi pi-times text-xs"></i>
+                    </button>
                 </div>
 
-                <!-- Category Tabs — horizontal scroll, fits roughly 4.5 items to show it's scrollable -->
-                <div class="shrink-0 mb-4 max-w-full overflow-hidden">
-                    <div class="flex gap-2 overflow-x-auto pb-2 no-scrollbar scroll-smooth">
+                <!-- Category Tabs -->
+                <div class="shrink-0 mb-3 max-w-full overflow-hidden">
+                    <div class="flex gap-2 overflow-x-auto pb-1.5 no-scrollbar scroll-smooth">
                         <button
-                            class="shrink-0 basis-[calc(22%)] min-w-[110px] px-2 py-2.5 rounded-xl text-xs font-bold border transition-all duration-200 whitespace-nowrap shadow-sm uppercase tracking-wider"
+                            class="shrink-0 px-3.5 py-2 rounded-lg text-xs font-semibold border transition-colors whitespace-nowrap"
                             :class="selectedCategoryId === null
-                                ? 'bg-primary-600 text-white border-primary-600 shadow-primary-200'
-                                : 'bg-white text-slate-600 border-slate-200 hover:border-primary-400 hover:text-primary-600'
+                                ? 'bg-orange-500 text-white border-orange-500 shadow-xs'
+                                : 'bg-white text-slate-600 border-slate-200 hover:border-orange-300 hover:text-orange-600'
                                 " @click="selectedCategoryId = null">
                             {{ $t("pos.all_categories") }}
                         </button>
                         <button v-for="cat in categories" :key="cat.id"
-                            class="shrink-0 basis-[calc(22%)] min-w-[110px] px-2 py-2.5 rounded-xl text-xs font-bold border transition-all duration-200 whitespace-nowrap shadow-sm uppercase tracking-wider"
+                            class="shrink-0 px-3.5 py-2 rounded-lg text-xs font-semibold border transition-colors whitespace-nowrap"
                             :class="selectedCategoryId === cat.id
-                                ? 'bg-primary-600 text-white border-primary-600 shadow-primary-200'
-                                : 'bg-white text-slate-600 border-slate-200 hover:border-primary-400 hover:text-primary-600'
+                                ? 'bg-orange-500 text-white border-orange-500 shadow-xs'
+                                : 'bg-white text-slate-600 border-slate-200 hover:border-orange-300 hover:text-orange-600'
                                 " @click="selectedCategoryId = cat.id">
                             {{ cat.name }}
                         </button>
@@ -73,13 +81,13 @@
                 </div>
 
                 <!-- Product Grid -->
-                <div class="flex-1 overflow-y-auto no-scrollbar">
+                <div class="flex-1 overflow-y-auto app-scrollbar pb-20 lg:pb-2">
                     <!-- Loading Skeleton -->
                     <div v-if="loadingProducts"
-                        class="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 p-1">
-                        <div v-for="n in 10" :key="n"
-                            class="bg-white border border-slate-100 rounded-2xl overflow-hidden animate-pulse">
-                            <div class="aspect-square bg-slate-200"></div>
+                        class="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 p-0.5">
+                        <div v-for="n in 12" :key="n"
+                            class="bg-white border border-slate-200/80 rounded-xl overflow-hidden animate-pulse">
+                            <div class="aspect-4/3 bg-slate-200"></div>
                             <div class="p-3 space-y-2">
                                 <div class="h-3 bg-slate-200 rounded w-3/4"></div>
                                 <div class="h-3 bg-slate-200 rounded w-1/2"></div>
@@ -88,146 +96,203 @@
                     </div>
 
                     <div v-else
-                        class="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-8 p-1">
+                        class="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 p-0.5">
                         <div v-if="!products.length"
                             class="col-span-full flex flex-col items-center justify-center py-16 text-slate-400">
-                            <i class="pi pi-search text-5xl mb-3 opacity-40"></i>
-                            <p>{{ $t("pos.no_products_found") }}</p>
+                            <i class="pi pi-search text-4xl mb-3 opacity-40"></i>
+                            <p class="text-sm font-medium">{{ $t("pos.no_products_found") }}</p>
                         </div>
-                        <div v-for="product in products" :key="product.id"
-                            class="relative flex flex-col overflow-hidden transition-shadow bg-white border border-slate-200 rounded-2xl hover:shadow-md cursor-pointer group"
+                        <button v-for="product in products" :key="product.id" type="button"
+                            class="relative flex flex-col text-left overflow-hidden transition-all bg-white border rounded-xl hover:border-orange-400 hover:shadow-sm active:scale-[0.99] cursor-pointer group"
+                            :class="cartQty(product.id) > 0 ? 'border-orange-400 ring-1 ring-orange-200' : 'border-slate-200/80'"
                             @click="addToCart(product)">
-                            <div class="aspect-square bg-slate-100 flex items-center justify-center p-4">
-                                <img v-if="product.image_url" :src="product.image_url"
-                                    class="object-cover w-full h-full rounded-xl" />
-                                <i v-else class="text-4xl text-slate-300 pi pi-image"></i>
-                                <div
-                                    class="absolute top-2 right-2 bg-primary-500 text-white rounded-full w-8 h-8 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-                                    <i class="pi pi-plus text-sm"></i>
+                            <div class="relative aspect-4/3 w-full bg-slate-100 flex items-center justify-center overflow-hidden">
+                                <img v-if="product.image_url" :src="product.image_url" :alt="product.name"
+                                    class="object-cover w-full h-full group-hover:scale-105 transition-transform duration-200" />
+                                <i v-else class="text-3xl text-slate-300 pi pi-image"></i>
+
+                                <!-- Quantity in Cart Badge -->
+                                <span v-if="cartQty(product.id) > 0"
+                                    class="absolute top-2 right-2 min-w-6 h-6 px-1.5 bg-orange-500 text-white rounded-full text-xs font-bold tabular-nums flex items-center justify-center shadow-sm">
+                                    {{ cartQty(product.id) }}
+                                </span>
+                                <span v-else
+                                    class="absolute top-2 right-2 bg-orange-500/90 text-white rounded-full w-7 h-7 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity shadow-xs">
+                                    <i class="pi pi-plus text-xs"></i>
+                                </span>
+
+                                <!-- Low Stock Badge -->
+                                <span v-if="product.track_stock && Number(product.stock ?? 0) <= Number(product.minimum_stock ?? 5)"
+                                    class="absolute bottom-2 left-2 px-1.5 py-0.5 rounded-md text-[10px] font-semibold tabular-nums"
+                                    :class="Number(product.stock ?? 0) <= 0 ? 'bg-rose-600 text-white' : 'bg-amber-500/95 text-white'">
+                                    {{ Number(product.stock ?? 0) <= 0 ? 'Habis' : `Stok ${product.stock}` }}
+                                </span>
+                            </div>
+                            <div class="p-2.5 flex-1 flex flex-col justify-between gap-1">
+                                <div>
+                                    <div class="text-[11px] text-slate-400 font-mono truncate" v-if="product.code">
+                                        {{ product.code }}
+                                    </div>
+                                    <div class="text-sm font-semibold text-slate-800 line-clamp-2 leading-snug">
+                                        {{ product.name }}
+                                    </div>
+                                </div>
+                                <div class="text-orange-600 font-bold text-sm tabular-nums pt-0.5">
+                                    Rp {{ money(itemGrossPrice(product)) }}
                                 </div>
                             </div>
-                            <div class="p-3 pt-2">
-                                <div class="text-[10px] text-slate-400 font-mono truncate" v-if="product.code">
-                                    {{ product.code }}
-                                </div>
-                                <div class="text-sm font-semibold truncate">
-                                    {{ product.name }}
-                                </div>
-                                <div class="flex items-center justify-between mt-1">
-                                    <span class="text-primary-600 font-bold">Rp {{ money(product.price) }}</span>
-                                </div>
-                            </div>
-                        </div>
+                        </button>
                     </div>
 
                     <!-- Pagination -->
                     <div v-if="totalProducts > perPage"
-                        class="flex items-center justify-center gap-2 py-4 border-t border-slate-100 mt-2">
+                        class="flex items-center justify-center gap-2 py-4 border-t border-slate-200/70 mt-3">
                         <Button icon="pi pi-chevron-left" text rounded severity="secondary" :disabled="currentPage <= 1"
                             @click="changePage(currentPage - 1)" />
-                        <span class="text-sm text-slate-600 px-2">{{ currentPage }} / {{ totalPages }}</span>
+                        <span class="text-sm text-slate-600 font-medium tabular-nums px-2">{{ currentPage }} / {{ totalPages }}</span>
                         <Button icon="pi pi-chevron-right" text rounded severity="secondary"
                             :disabled="currentPage >= totalPages" @click="changePage(currentPage + 1)" />
                     </div>
                 </div>
             </div>
 
-            <!-- Right Pane: Cart Sidebar -->
-            <div
-                class="flex flex-col w-96 bg-white border-l border-slate-200 shrink-0 shadow-[-4px_0_15px_-3px_rgba(0,0,0,0.05)] z-10">
+            <!-- Mobile / Tablet Sticky Bottom Cart Bar (< lg) -->
+            <div v-if="!mobileCartOpen"
+                class="lg:hidden fixed inset-x-0 bottom-0 z-20 p-3 bg-white/95 backdrop-blur-xs border-t border-slate-200 shadow-lg">
+                <button type="button"
+                    class="w-full flex items-center justify-between px-4 py-3 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-semibold transition-colors shadow-sm"
+                    @click="mobileCartOpen = true">
+                    <div class="flex items-center gap-2.5">
+                        <span class="px-2 py-0.5 rounded-md bg-white/20 text-xs font-bold tabular-nums">
+                            {{ totalCartQty }} item
+                        </span>
+                        <span class="text-sm">Lihat Keranjang</span>
+                    </div>
+                    <span class="text-base font-bold tabular-nums">Rp {{ money(cartTotal) }}</span>
+                </button>
+            </div>
+
+            <!-- Mobile / Tablet Cart Backdrop -->
+            <div v-if="mobileCartOpen"
+                class="lg:hidden fixed inset-0 z-30 bg-slate-950/50 backdrop-blur-xs"
+                @click="mobileCartOpen = false" />
+
+            <!-- Right Pane: Cart Sidebar (Docked on lg+, Slide-over Drawer on < lg) -->
+            <aside
+                class="flex flex-col bg-white border-l border-slate-200 shrink-0 shadow-[-4px_0_15px_-3px_rgba(15,23,42,0.06)] transition-transform duration-200 lg:static lg:translate-x-0 lg:w-[370px] xl:w-[400px] lg:z-10 fixed inset-y-0 right-0 z-40 w-full max-w-md"
+                :class="mobileCartOpen ? 'translate-x-0' : 'translate-x-full lg:translate-x-0'">
                 <!-- Cart Header -->
-                <div class="px-4 py-3 border-b border-slate-100 flex justify-between items-center bg-slate-50/50">
-                    <h2 class="text-lg font-bold">
-                        {{ $t("pos.cart_items") }}
-                    </h2>
-                    <div class="flex gap-2">
-                        <Button icon="pi pi-qrcode" severity="info" rounded text @click="promptPendingOrder"
-                            v-tooltip="'Load Self-Order QR'" />
-                        <span class="text-xs font-semibold px-2 py-1 bg-primary-100 text-primary-700 rounded-full">{{
-                            cart.length }} items</span>
+                <div class="px-4 py-3 border-b border-slate-200/80 flex justify-between items-center bg-slate-50/70">
+                    <div class="flex items-center gap-2 min-w-0">
+                        <h2 class="text-base font-bold text-slate-900 truncate">
+                            {{ $t("pos.cart_items") }}
+                        </h2>
+                        <span class="text-xs font-semibold px-2 py-0.5 bg-orange-100 text-orange-700 rounded-full tabular-nums">
+                            {{ totalCartQty }}
+                        </span>
+                    </div>
+                    <div class="flex items-center gap-1">
+                        <Button icon="pi pi-qrcode" severity="info" rounded text size="small" @click="promptPendingOrder"
+                            v-tooltip.bottom="'Muat Self-Order QR'" />
+                        <Button v-if="cart.length" icon="pi pi-trash" severity="danger" rounded text size="small"
+                            @click="clearCart" v-tooltip.bottom="'Kosongkan Keranjang'" />
+                        <Button icon="pi pi-times" severity="secondary" rounded text size="small" class="lg:hidden"
+                            aria-label="Tutup Keranjang" @click="mobileCartOpen = false" />
                     </div>
                 </div>
 
                 <!-- Cart Items -->
-                <div class="flex-1 p-2 overflow-y-auto">
+                <div class="flex-1 p-3 overflow-y-auto app-scrollbar">
                     <div v-if="!cart.length" class="flex flex-col items-center justify-center h-full text-slate-400">
-                        <i class="pi pi-shopping-cart text-5xl mb-4 opacity-50"></i>
-                        <p>{{ $t("pos.empty_cart") }}</p>
+                        <i class="pi pi-shopping-cart text-4xl mb-3 opacity-40"></i>
+                        <p class="text-sm font-medium">{{ $t("pos.empty_cart") }}</p>
                     </div>
 
                     <div v-for="item in cart" :key="item.id"
-                        class="flex items-center gap-3 p-2 mb-2 bg-white border border-slate-100 rounded-xl shadow-sm">
+                        class="flex items-start gap-2.5 p-2.5 mb-2 bg-white border border-slate-200/80 rounded-xl">
                         <div class="flex-1 min-w-0">
-                            <div class="font-medium text-sm truncate">
+                            <div class="font-semibold text-sm text-slate-800 truncate">
                                 {{ item.name }}
                             </div>
-                            <div class="text-xs text-slate-500">
+                            <div class="text-xs text-slate-500 tabular-nums">
                                 Rp {{ money(itemPrice(item)) }}
                             </div>
-                            <div v-if="item.notes" class="text-[10px] text-orange-600 font-medium italic mt-0.5">
-                                Note: {{ item.notes }}
+                            <div v-if="item.notes" class="text-[11px] text-orange-600 font-medium mt-0.5 line-clamp-1">
+                                Catatan: {{ item.notes }}
                             </div>
-                            <button @click="editItemNote(item)" class="text-[9px] text-primary-600 underline">
-                                {{ $t('pos.add_note') }}
+                            <button type="button" @click="editItemNote(item)"
+                                class="text-[11px] font-medium text-orange-600 hover:underline mt-0.5">
+                                {{ item.notes ? 'Ubah catatan' : $t('pos.add_note') }}
                             </button>
                         </div>
-                        <div class="flex items-center gap-2">
-                            <Button icon="pi pi-minus" severity="secondary" rounded outlined size="small"
-                                class="w-6 h-6 p-0 flex items-center justify-center" @click="decreaseQty(item)" />
-                            <span class="w-6 text-center text-sm font-semibold">{{ item.qty }}</span>
-                            <Button icon="pi pi-plus" severity="secondary" rounded outlined size="small"
-                                class="w-6 h-6 p-0 flex items-center justify-center" @click="addToCart(item)" />
-                        </div>
-                        <div class="font-bold text-sm text-right w-20 text-primary-600">
-                            Rp {{ money(item.qty * itemPrice(item)) }}
+                        <div class="flex flex-col items-end gap-1.5 shrink-0">
+                            <div class="flex items-center gap-1.5">
+                                <span class="font-bold text-sm text-slate-900 tabular-nums">
+                                    Rp {{ money(item.qty * itemPrice(item)) }}
+                                </span>
+                                <button type="button" aria-label="Hapus item"
+                                    class="w-5 h-5 rounded text-slate-400 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center transition-colors"
+                                    @click="removeFromCart(item)">
+                                    <i class="pi pi-times text-[10px]"></i>
+                                </button>
+                            </div>
+                            <div class="flex items-center gap-1.5">
+                                <Button icon="pi pi-minus" severity="secondary" rounded outlined size="small"
+                                    class="!w-7 !h-7 !p-0 flex items-center justify-center" @click="decreaseQty(item)" />
+                                <span class="w-6 text-center text-sm font-semibold tabular-nums">{{ item.qty }}</span>
+                                <Button icon="pi pi-plus" severity="secondary" rounded outlined size="small"
+                                    class="!w-7 !h-7 !p-0 flex items-center justify-center" @click="addToCart(item)" />
+                            </div>
                         </div>
                     </div>
                 </div>
 
                 <!-- Cart Footer / Summary -->
-                <div class="p-4 bg-slate-50 border-t border-slate-200">
-                    <div class="space-y-3 mb-4">
-                        <div class="flex items-center justify-between">
-                            <span class="text-sm font-medium text-slate-600">{{
-                                $t("pos.order_type")
-                            }}</span>
-                            <Select v-model="orderType" :options="orderTypes" optionLabel="label" optionValue="value"
-                                class="w-36 text-sm" />
+                <div class="p-4 bg-slate-50 border-t border-slate-200 space-y-3">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-xs font-semibold text-slate-600 uppercase tracking-wider">{{
+                            $t("pos.order_type")
+                        }}</span>
+                        <Select v-model="orderType" :options="orderTypes" optionLabel="label" optionValue="value"
+                            class="w-44 text-xs" />
+                    </div>
+                    <div class="space-y-1 pt-2 border-t border-slate-200/80">
+                        <div class="flex justify-between items-center text-slate-500 text-xs tabular-nums">
+                            <span>{{ $t("pos.subtotal") }}</span>
+                            <span>Rp {{ money(cartSubtotal) }}</span>
+                        </div>
+                        <div v-if="cartPromotionDiscount > 0" class="flex justify-between items-center text-emerald-600 text-xs tabular-nums">
+                            <span>Diskon</span>
+                            <span>-Rp {{ money(cartPromotionDiscount) }}</span>
+                        </div>
+                        <div class="flex justify-between items-baseline pt-1">
+                            <span class="text-slate-700 font-semibold text-sm">{{ $t("pos.total") }}</span>
+                            <span class="text-2xl font-bold text-slate-900 tabular-nums">Rp {{ money(cartTotal) }}</span>
                         </div>
                     </div>
-                    <div class="flex justify-between items-center mb-1 text-slate-500 text-sm">
-                        <span>{{ $t("pos.subtotal") }}</span>
-                        <span>Rp {{ money(cartSubtotal) }}</span>
-                    </div>
-                    <div class="flex justify-between items-end mb-4">
-                        <span class="text-slate-600 font-medium">{{
-                            $t("pos.total")
-                        }}</span>
-                        <span class="text-2xl font-bold text-primary-600">Rp {{ money(cartTotal) }}</span>
-                    </div>
-                    <Button :label="$t('pos.proceed')" icon="pi pi-arrow-right"
-                        class="w-full h-12 text-lg font-bold !bg-orange-500 hover:!bg-orange-600 !border-none !text-white"
-                        :disabled="!cart.length" @click="showPayment = true" />
+                    <Button :label="$t('pos.proceed')" icon="pi pi-arrow-right" iconPos="right"
+                        class="w-full h-12 text-base font-bold !bg-orange-500 hover:!bg-orange-600 !border-none !text-white !rounded-xl"
+                        :disabled="!cart.length" @click="openPaymentModal" />
                 </div>
-            </div>
+            </aside>
         </div>
 
         <!-- Payment Modal -->
         <Dialog v-model:visible="showPayment" :header="$t('checkout.process_payment')" modal
-            class="w-full max-w-[900px] mx-4 overflow-hidden" :pt="{ content: { class: 'p-0 overflow-hidden' } }">
-            <div class="flex flex-col md:flex-row md:h-[500px] max-h-[90vh] overflow-y-auto md:overflow-hidden">
-                <!-- Left Side: Summary & Meta (40%) -->
-                <div class="w-full md:w-[38%] bg-slate-50 p-4 md:border-r border-slate-100 flex flex-col gap-3 overflow-hidden">
+            class="w-full max-w-[920px] mx-4 overflow-hidden" :pt="{ content: { class: 'p-0 overflow-hidden' } }">
+            <div class="flex flex-col md:flex-row md:min-h-[520px] max-h-[88vh] overflow-y-auto md:overflow-hidden">
+                <!-- Left Side: Summary & Meta -->
+                <div class="w-full md:w-[38%] bg-slate-50 p-4 md:border-r border-slate-200/80 flex flex-col gap-3 overflow-y-auto app-scrollbar">
                     <div>
-                        <h3 class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-3">
+                        <h3 class="text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-2.5">
                             Ringkasan & Detail
                         </h3>
-                        <div class="space-y-2.5">
+                        <div class="space-y-2 tabular-nums">
                             <div class="flex justify-between text-sm text-slate-600">
                                 <span>{{ $t("pos.subtotal") }} (Gross)</span>
                                 <span class="font-medium">Rp {{ money(cartGrossSubtotal) }}</span>
                             </div>
-                            <div v-if="cartPromotionDiscount > 0" class="flex justify-between text-sm text-red-500">
+                            <div v-if="cartPromotionDiscount > 0" class="flex justify-between text-sm text-rose-600">
                                 <span>Total Diskon</span>
                                 <span class="font-medium">-Rp {{ money(cartPromotionDiscount) }}</span>
                             </div>
@@ -247,113 +312,150 @@
                         </div>
                     </div>
 
-                    <!-- Meta Inputs & Customer (Stacked Vertically) -->
+                    <!-- Meta Inputs & Customer -->
                     <div class="space-y-2.5 pt-3 border-t border-slate-200">
-                        <!-- Row 1: Table -->
                         <div>
-                            <label class="text-[9px] font-bold text-slate-500 uppercase block mb-1">Nomor Meja</label>
-                            <InputText v-model="tableNumber" class="w-full h-9 text-sm font-bold border-slate-300"
+                            <label class="text-[11px] font-semibold text-slate-600 uppercase block mb-1">Nomor Meja</label>
+                            <InputText v-model="tableNumber" class="w-full h-9 text-sm font-semibold"
                                 placeholder="Contoh: 01, A1, dll" />
                         </div>
 
-                        <!-- Row 2: Customer -->
                         <div>
-                            <label class="text-[9px] font-bold text-slate-500 uppercase block mb-1">{{
+                            <label class="text-[11px] font-semibold text-slate-600 uppercase block mb-1">{{
                                 $t("checkout.customer") }}</label>
                             <div class="flex gap-2">
                                 <Select v-model="selectedCustomer" :options="customers" filter optionLabel="name"
-                                    :placeholder="$t('checkout.select_customer')
-                                        " class="flex-1 h-9 text-xs" showClear />
-                                <Button icon="pi pi-plus" severity="secondary" outlined class="h-9 w-9 p-0"
+                                    :placeholder="$t('checkout.select_customer')" class="flex-1 h-9 text-xs" showClear />
+                                <Button icon="pi pi-plus" severity="secondary" outlined class="h-9 w-9 p-0 shrink-0"
                                     @click="showAddCustomer = true" />
                             </div>
                         </div>
 
-                        <!-- Row 3: Account -->
                         <div>
-                            <label class="text-[9px] font-bold text-slate-500 uppercase block mb-1">{{
+                            <label class="text-[11px] font-semibold text-slate-600 uppercase block mb-1">{{
                                 $t("checkout.financial_account") }}</label>
                             <Select v-model="accountId" :options="accounts" optionLabel="name" optionValue="id"
                                 class="w-full h-9 text-xs" />
                         </div>
                     </div>
 
-                    <div class="mt-auto bg-white p-4 rounded-2xl border-2 border-primary-500 shadow-sm text-center">
-                        <span class="text-[10px] font-bold text-primary-600 uppercase block mb-0.5">Total Tagihan</span>
-                        <div class="text-3xl font-black text-primary-700 tracking-tighter">
+                    <div class="mt-auto bg-white p-4 rounded-xl border border-orange-200 text-center">
+                        <span class="text-[11px] font-semibold text-orange-600 uppercase block mb-0.5">Total Tagihan</span>
+                        <div class="text-3xl font-bold text-slate-900 tracking-tight tabular-nums">
                             Rp {{ money(cartTotal) }}
                         </div>
                     </div>
                 </div>
 
-                <!-- Right Side: Payment Logic (60%) -->
-                <div class="flex-1 p-5 flex flex-col overflow-hidden bg-white">
+                <!-- Right Side: Payment Logic -->
+                <div class="flex-1 p-5 flex flex-col overflow-y-auto app-scrollbar bg-white">
                     <div class="flex-1 space-y-4">
                         <!-- Payment Method -->
                         <div class="space-y-1.5">
-                            <label class="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">{{
+                            <label class="text-[11px] font-semibold text-slate-600 uppercase tracking-wider block">{{
                                 $t("checkout.payment_method") }}</label>
-                            <div class="grid grid-cols-4 gap-2">
-                                <button v-for="method in paymentMethods" :key="method.value"
-                                    class="h-10 rounded-xl font-bold text-[11px] transition-all duration-200 flex items-center justify-center border-2 px-2"
+                            <div class="grid grid-cols-3 sm:grid-cols-5 gap-2">
+                                <button v-for="method in paymentMethods" :key="method.value" type="button"
+                                    class="h-10 rounded-xl font-semibold text-xs transition-colors flex items-center justify-center border px-2"
                                     :class="paymentMethod === method.value
-                                        ? 'bg-primary-50 text-primary-700 border-primary-500 shadow-sm'
-                                        : 'bg-white text-slate-500 border-slate-100 hover:border-slate-200'
-                                        " @click="paymentMethod = method.value">
+                                        ? 'bg-orange-50 text-orange-700 border-orange-500 ring-1 ring-orange-200'
+                                        : 'bg-white text-slate-600 border-slate-200 hover:border-slate-300'
+                                        " @click="selectPaymentMethod(method.value)">
                                     {{ method.label }}
                                 </button>
                             </div>
                         </div>
 
                         <!-- Cash Input Area -->
-                        <div v-if="paymentMethod === 'cash'"
-                            class="space-y-3 animate-in fade-in zoom-in-95 duration-200">
-                            <div class="bg-slate-50 p-3 rounded-2xl border border-slate-100">
-                                <label class="text-[10px] font-bold text-slate-500 uppercase block mb-1">Tunai Diterima
-                                    (Cash In)</label>
-                                <InputNumber v-model="paidAmount" class="w-full h-10" mode="decimal" :min="0" autofocus
+                        <div v-if="paymentMethod === 'cash'" class="space-y-3">
+                            <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200/80">
+                                <label class="text-[11px] font-semibold text-slate-500 uppercase block mb-1">Tunai Diterima (Cash In)</label>
+                                <InputNumber v-model="paidAmount" class="w-full" mode="decimal" :min="0" autofocus
                                     fluid
-                                    inputClass="text-2xl font-black text-right text-slate-800 bg-transparent border-none" />
+                                    inputClass="text-2xl font-bold text-right text-slate-900 tabular-nums bg-transparent border-none" />
                             </div>
 
-                            <div class="grid grid-cols-4 gap-1.5">
-                                <button v-for="denom in quickCashDenominations" :key="denom"
-                                    class="py-2 text-[11px] font-black rounded-lg border-2 transition-all duration-150 shadow-sm"
+                            <div class="grid grid-cols-3 sm:grid-cols-4 gap-1.5">
+                                <button v-for="denom in quickCashDenominations" :key="denom" type="button"
+                                    class="py-2 text-xs font-semibold tabular-nums rounded-lg border transition-colors"
                                     :class="paidAmount === denom
-                                        ? 'bg-emerald-500 text-white border-emerald-500'
-                                        : 'bg-white text-slate-600 border-slate-100 hover:border-emerald-300'
+                                        ? 'bg-orange-500 text-white border-orange-500'
+                                        : 'bg-white text-slate-700 border-slate-200 hover:border-orange-300'
                                         " @click="paidAmount = denom">
                                     {{ money(denom) }}
                                 </button>
-                                <button
-                                    class="py-2 text-[11px] font-black rounded-lg border-2 border-primary-100 bg-primary-50 text-primary-700 hover:border-primary-400 transition-all duration-150"
+                                <button type="button"
+                                    class="py-2 text-xs font-bold rounded-lg border border-orange-200 bg-orange-50 text-orange-700 hover:bg-orange-100 transition-colors"
                                     @click="paidAmount = cartTotal">
                                     UANG PAS
                                 </button>
                             </div>
                         </div>
+
+                        <!-- Split Payment Area -->
+                        <div v-else-if="paymentMethod === 'split'" class="space-y-3">
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <div class="bg-slate-50 p-3 rounded-xl border border-slate-200/80">
+                                    <label class="text-[11px] font-semibold text-slate-600 uppercase block mb-1">Tunai (Cash)</label>
+                                    <InputNumber v-model="splitCashAmount" class="w-full" mode="decimal" :min="0" fluid
+                                        inputClass="text-xl font-bold text-right text-slate-900 tabular-nums" />
+                                </div>
+                                <div class="bg-slate-50 p-3 rounded-xl border border-slate-200/80">
+                                    <label class="text-[11px] font-semibold text-slate-600 uppercase block mb-1">Non-Tunai (QRIS / Kartu)</label>
+                                    <InputNumber v-model="splitNonCashAmount" class="w-full" mode="decimal" :min="0" fluid
+                                        inputClass="text-xl font-bold text-right text-slate-900 tabular-nums" />
+                                </div>
+                            </div>
+                            <div class="flex flex-wrap gap-2">
+                                <button type="button"
+                                    class="px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-200 bg-white text-slate-700 hover:border-orange-300 hover:text-orange-700 transition-colors"
+                                    @click="fillSplitRemainingToNonCash">
+                                    Sisa ke Non-Tunai
+                                </button>
+                                <button type="button"
+                                    class="px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-200 bg-white text-slate-700 hover:border-orange-300 hover:text-orange-700 transition-colors"
+                                    @click="fillSplitHalf">
+                                    Bagi 50 / 50
+                                </button>
+                            </div>
+                            <div class="p-3 rounded-xl border text-xs flex justify-between items-center tabular-nums"
+                                :class="splitDiff >= 0 ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-rose-50 border-rose-200 text-rose-700'">
+                                <span class="font-semibold">
+                                    {{ splitDiff >= 0 ? 'Total Split Terpenuhi' : 'Masih Kurang' }}
+                                </span>
+                                <span class="font-bold text-sm">
+                                    {{ splitDiff >= 0 ? `Rp ${money(splitTotal)}` : `-Rp ${money(Math.abs(splitDiff))}` }}
+                                </span>
+                            </div>
+                        </div>
+
+                        <!-- Non-cash info -->
+                        <div v-else class="p-4 rounded-xl bg-slate-50 border border-slate-200/80 text-sm text-slate-600 flex items-center gap-3">
+                            <i class="pi pi-check-circle text-emerald-600 text-lg shrink-0"></i>
+                            <span>Pembayaran non-tunai sebesar <strong class="text-slate-900 tabular-nums">Rp {{ money(cartTotal) }}</strong> akan tercatat otomatis ke rekening terpilih.</span>
+                        </div>
                     </div>
 
                     <!-- Footer: Change & Confirm -->
-                    <div class="pt-4 border-t border-slate-100 space-y-3">
-                        <div v-if="paymentMethod === 'cash'"
-                            class="px-4 py-2.5 bg-slate-900 rounded-xl flex justify-between items-center shadow-xl">
-                            <span class="text-slate-400 font-bold uppercase text-[9px] tracking-widest">{{
+                    <div class="pt-4 mt-4 border-t border-slate-100 space-y-3">
+                        <div v-if="paymentMethod === 'cash' || paymentMethod === 'split'"
+                            class="px-4 py-2.5 bg-slate-900 rounded-xl flex justify-between items-center">
+                            <span class="text-slate-400 font-semibold uppercase text-[11px] tracking-wider">{{
                                 $t("checkout.change_due") }}</span>
-                            <span class="text-xl font-black" :class="changeAmount >= 0
+                            <span class="text-xl font-bold tabular-nums" :class="effectiveChange >= 0
                                 ? 'text-emerald-400'
-                                : 'text-red-400'
+                                : 'text-rose-400'
                                 ">
-                                Rp {{ money(Math.max(0, changeAmount)) }}
+                                Rp {{ money(Math.max(0, effectiveChange)) }}
                             </span>
                         </div>
 
                         <div class="flex gap-2">
                             <Button :label="$t('common.cancel')" severity="secondary" text
-                                class="flex-1 h-11 font-bold text-sm" @click="showPayment = false" />
+                                class="flex-1 h-11 font-semibold text-sm" @click="showPayment = false" />
                             <Button :label="$t('checkout.confirm_payment')" icon="pi pi-check"
-                                class="flex-[2] h-11 text-base font-black shadow-lg !bg-emerald-600 hover:!bg-emerald-700 !border-none !text-white"
-                                :loading="saving" :disabled="paymentMethod === 'cash' && changeAmount < 0"
+                                class="flex-[2] h-11 text-base font-bold !bg-emerald-600 hover:!bg-emerald-700 !border-none !text-white !rounded-xl"
+                                :loading="saving" :disabled="!canConfirmPayment"
                                 @click="checkout" />
                         </div>
                     </div>
@@ -399,11 +501,21 @@
                         <span>{{ $t("pos.total") }}:</span>
                         <span>Rp {{ money(lastOrder?.total_amount) }}</span>
                     </div>
-                    <div class="flex justify-between mt-2 pt-2 border-t border-slate-200">
+                    <div v-if="lastOrder?.payment_method === 'split'" class="space-y-1 mt-2 pt-2 border-t border-slate-200 text-xs">
+                        <div class="flex justify-between">
+                            <span>Tunai:</span>
+                            <span>Rp {{ money(lastOrder?.cash_amount) }}</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span>Non-Tunai:</span>
+                            <span>Rp {{ money(lastOrder?.non_cash_amount) }}</span>
+                        </div>
+                    </div>
+                    <div v-else class="flex justify-between mt-2 pt-2 border-t border-slate-200">
                         <span>{{ $t("checkout.cash_given") }}:</span>
                         <span>Rp {{ money(lastOrder?.paid_amount) }}</span>
                     </div>
-                    <div v-if="lastOrder?.payment_method === 'cash'"
+                    <div v-if="lastOrder?.payment_method === 'cash' || (lastOrder?.payment_method === 'split' && lastOrder?.change_amount > 0)"
                         class="flex justify-between font-bold text-green-600">
                         <span>{{ $t("checkout.change_due") }}:</span>
                         <span>Rp {{ money(lastOrder?.change_amount) }}</span>
@@ -479,7 +591,17 @@
                     <span>Paid ({{ lastOrder?.payment_method }}):</span>
                     <span>Rp {{ money(lastOrder?.paid_amount) }}</span>
                 </div>
-                <div v-if="lastOrder?.payment_method === 'cash'" class="flex justify-between font-bold">
+                <div v-if="lastOrder?.payment_method === 'split'" class="text-[11px]">
+                    <div class="flex justify-between">
+                        <span>- Cash:</span>
+                        <span>Rp {{ money(lastOrder?.cash_amount) }}</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span>- Non-Cash:</span>
+                        <span>Rp {{ money(lastOrder?.non_cash_amount) }}</span>
+                    </div>
+                </div>
+                <div v-if="lastOrder?.payment_method === 'cash' || (lastOrder?.payment_method === 'split' && lastOrder?.change_amount > 0)" class="flex justify-between font-bold">
                     <span>Change:</span>
                     <span>Rp {{ money(lastOrder?.change_amount) }}</span>
                 </div>
@@ -645,12 +767,16 @@ const paymentMethods = [
     { label: "Cash", value: "cash" },
     { label: "QRIS", value: "qris" },
     { label: "Transfer", value: "transfer" },
-    { label: "Debit/Credit", value: "debit" },
+    { label: "Debit/Kredit", value: "debit" },
+    { label: "Split", value: "split" },
 ];
 const paymentMethod = ref("cash");
 const accountId = ref(null);
 const customerName = ref("");
 const paidAmount = ref(0);
+const splitCashAmount = ref(0);
+const splitNonCashAmount = ref(0);
+const mobileCartOpen = ref(false);
 
 const showPayment = ref(false);
 const showReceipt = ref(false);
@@ -692,7 +818,7 @@ let syncTimer = null;
 const loadingProducts = ref(false);
 const totalProducts = ref(0);
 const currentPage = ref(1);
-const perPage = 10;
+const perPage = 48;
 const totalPages = computed(() => Math.ceil(totalProducts.value / perPage));
 
 // Debounce timer for search
@@ -909,9 +1035,65 @@ const cartTotal = computed(() => {
     return cartTotalBeforeRounding.value + cartRounding.value;
 });
 
+const totalCartQty = computed(() =>
+    cart.value.reduce((sum, item) => sum + (item.qty || 0), 0),
+);
+
+function cartQty(productId) {
+    return cart.value
+        .filter((item) => item.id === productId)
+        .reduce((sum, item) => sum + (item.qty || 0), 0);
+}
+
 const changeAmount = computed(() => {
     return (paidAmount.value || 0) - cartTotal.value;
 });
+
+const splitTotal = computed(() => {
+    return (Number(splitCashAmount.value) || 0) + (Number(splitNonCashAmount.value) || 0);
+});
+
+const splitDiff = computed(() => {
+    return splitTotal.value - cartTotal.value;
+});
+
+const effectiveChange = computed(() => {
+    return paymentMethod.value === "split" ? splitDiff.value : changeAmount.value;
+});
+
+const canConfirmPayment = computed(() => {
+    if (paymentMethod.value === "cash") return changeAmount.value >= 0;
+    if (paymentMethod.value === "split") return splitDiff.value >= 0 && splitTotal.value > 0;
+    return true;
+});
+
+function openPaymentModal() {
+    mobileCartOpen.value = false;
+    paidAmount.value = cartTotal.value;
+    splitCashAmount.value = 0;
+    splitNonCashAmount.value = cartTotal.value;
+    showPayment.value = true;
+}
+
+function selectPaymentMethod(method) {
+    paymentMethod.value = method;
+    if (method === "cash" && !paidAmount.value) {
+        paidAmount.value = cartTotal.value;
+    } else if (method === "split" && splitTotal.value === 0) {
+        splitCashAmount.value = 0;
+        splitNonCashAmount.value = cartTotal.value;
+    }
+}
+
+function fillSplitRemainingToNonCash() {
+    splitNonCashAmount.value = Math.max(0, cartTotal.value - (Number(splitCashAmount.value) || 0));
+}
+
+function fillSplitHalf() {
+    const half = Math.floor(cartTotal.value / 2);
+    splitCashAmount.value = half;
+    splitNonCashAmount.value = cartTotal.value - half;
+}
 
 // Dual Screen / Customer Display
 let customerDisplayChannel = null;
@@ -986,6 +1168,10 @@ function decreaseQty(item) {
             cart.value = cart.value.filter((i) => i.id !== item.id);
         }
     }
+}
+
+function removeFromCart(item) {
+    cart.value = cart.value.filter((i) => i !== item);
 }
 
 function promptPendingOrder() {
@@ -1101,7 +1287,14 @@ async function checkout() {
                 notes: item.notes || "",
             };
         }),
-        paid_amount: paymentMethod.value === "cash" ? paidAmount.value : cartTotal.value,
+        paid_amount:
+            paymentMethod.value === "cash"
+                ? paidAmount.value
+                : paymentMethod.value === "split"
+                  ? splitTotal.value
+                  : cartTotal.value,
+        cash_amount: paymentMethod.value === "split" ? Number(splitCashAmount.value) || 0 : undefined,
+        non_cash_amount: paymentMethod.value === "split" ? Number(splitNonCashAmount.value) || 0 : undefined,
         payment_method: paymentMethod.value,
         notes: "",
     };
@@ -1217,8 +1410,11 @@ function clearCart() {
     tableNumber.value = "";
     pendingOrderToken.value = null;
     paidAmount.value = 0;
+    splitCashAmount.value = 0;
+    splitNonCashAmount.value = 0;
     paymentMethod.value = "cash";
     orderType.value = "regular";
+    mobileCartOpen.value = false;
 }
 
 function resetPOS() {

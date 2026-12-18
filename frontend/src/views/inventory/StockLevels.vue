@@ -3,73 +3,73 @@
         :title="$t('inventory.stock_levels')"
         :breadcrumb="[$t('common.inventory'), $t('inventory.stock_levels')]"
     >
-        <div class="space-y-1">
+        <div class="space-y-4">
             <!-- Summary Cards -->
-            <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 <div
-                    class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 flex items-center gap-4"
+                    class="bg-white p-5 rounded-xl shadow-xs border border-slate-200/80 flex items-center gap-4"
                 >
                     <div
-                        class="w-12 h-12 bg-primary-50 text-primary-600 rounded-xl flex items-center justify-center"
+                        class="w-11 h-11 bg-orange-50 text-orange-600 rounded-xl flex items-center justify-center shrink-0"
                     >
-                        <i class="pi pi-box text-2xl"></i>
+                        <i class="pi pi-box text-xl"></i>
                     </div>
                     <div>
-                        <p class="text-sm text-slate-500 font-medium">
+                        <p class="text-xs text-slate-500 font-semibold uppercase tracking-wider">
                             {{ $t("inventory.total_tracked") }}
                         </p>
-                        <h3 class="text-2xl font-bold text-slate-800">
+                        <h3 class="text-2xl font-bold text-slate-900 tabular-nums mt-0.5">
                             {{ totalTracked }}
                         </h3>
                     </div>
                 </div>
                 <div
-                    class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 flex items-center gap-4"
+                    class="bg-white p-5 rounded-xl shadow-xs border border-slate-200/80 flex items-center gap-4"
                 >
                     <div
-                        class="w-12 h-12 bg-green-50 text-green-600 rounded-xl flex items-center justify-center"
+                        class="w-11 h-11 bg-emerald-50 text-emerald-600 rounded-xl flex items-center justify-center shrink-0"
                     >
-                        <i class="pi pi-database text-2xl"></i>
+                        <i class="pi pi-database text-xl"></i>
                     </div>
                     <div>
-                        <p class="text-sm text-slate-500 font-medium">
+                        <p class="text-xs text-slate-500 font-semibold uppercase tracking-wider">
                             {{ $t("inventory.total_accumulation") }}
                         </p>
-                        <h3 class="text-2xl font-bold text-slate-800">
+                        <h3 class="text-2xl font-bold text-slate-900 tabular-nums mt-0.5">
                             {{ Number(totalStock).toLocaleString('id-ID') }}
                         </h3>
                     </div>
                 </div>
                 <div
-                    class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 flex items-center gap-4"
+                    class="bg-white p-5 rounded-xl shadow-xs border border-slate-200/80 flex items-center gap-4"
                 >
                     <div
-                        class="w-12 h-12 bg-red-50 text-red-600 rounded-xl flex items-center justify-center"
+                        class="w-11 h-11 bg-rose-50 text-rose-600 rounded-xl flex items-center justify-center shrink-0"
                     >
-                        <i class="pi pi-arrow-down text-2xl"></i>
+                        <i class="pi pi-arrow-down text-xl"></i>
                     </div>
                     <div>
-                        <p class="text-sm text-slate-500 font-medium">
+                        <p class="text-xs text-slate-500 font-semibold uppercase tracking-wider">
                             {{ $t("inventory.low_stock_count") }}
                         </p>
-                        <h3 class="text-2xl font-bold text-slate-800">
+                        <h3 class="text-2xl font-bold text-slate-900 tabular-nums mt-0.5">
                             {{ lowStockCount }}
                         </h3>
                     </div>
                 </div>
                 <div
-                    class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 flex items-center gap-4"
+                    class="bg-white p-5 rounded-xl shadow-xs border border-slate-200/80 flex items-center gap-4"
                 >
                     <div
-                        class="w-12 h-12 bg-orange-50 text-orange-600 rounded-xl flex items-center justify-center"
+                        class="w-11 h-11 bg-amber-50 text-amber-600 rounded-xl flex items-center justify-center shrink-0"
                     >
-                        <i class="pi pi-arrow-up text-2xl"></i>
+                        <i class="pi pi-arrow-up text-xl"></i>
                     </div>
                     <div>
-                        <p class="text-sm text-slate-500 font-medium">
+                        <p class="text-xs text-slate-500 font-semibold uppercase tracking-wider">
                             {{ $t("inventory.overstock_count") }}
                         </p>
-                        <h3 class="text-2xl font-bold text-slate-800">
+                        <h3 class="text-2xl font-bold text-slate-900 tabular-nums mt-0.5">
                             {{ overStockCount }}
                         </h3>
                     </div>
@@ -78,12 +78,12 @@
 
             <!-- Filters -->
             <div
-                class="flex gap-3 bg-slate-50/50 p-1 rounded-2xl border border-slate-100"
+                class="flex flex-col sm:flex-row gap-3 bg-white p-3.5 rounded-xl border border-slate-200/80 shadow-xs"
             >
                 <InputText
                     v-model="query"
                     :placeholder="$t('inventory.search_product')"
-                    class="flex-1 !rounded-xl"
+                    class="flex-1 !rounded-lg"
                 />
                 <Select
                     v-model="selectedCategoryId"
@@ -91,7 +91,7 @@
                     optionLabel="name"
                     optionValue="id"
                     placeholder="Pilih Kategori"
-                    class="flex-1 !rounded-xl"
+                    class="flex-1 !rounded-lg"
                     showClear
                 />
                 <Button
@@ -101,23 +101,20 @@
                     @click="load"
                     :loading="loading"
                     v-tooltip="'Refresh Data'"
-                    class="flex-none w-12 !rounded-xl !bg-white !border !border-slate-200 !text-slate-500 hover:!bg-slate-100 shadow-sm"
+                    class="flex-none w-11 !rounded-lg"
                 />
             </div>
 
             <!-- Data Table -->
-            <div
-                class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden"
-            >
-                <AppDataTable
-                    framed
-                    :value="filteredRows"
-                    :loading="loading"
-                    paginator
-                    v-model:first="first"
-                    :rows="10"
-                    responsiveLayout="stack"
-                    breakpoint="960px"
+            <AppDataTable
+                framed
+                :value="filteredRows"
+                :loading="loading"
+                paginator
+                v-model:first="first"
+                :rows="10"
+                responsiveLayout="stack"
+                breakpoint="960px"
                     class="app-table"
                     stripedRows
                 >
@@ -208,7 +205,6 @@
                         </template>
                     </Column>
                 </AppDataTable>
-            </div>
         </div>
     </AppPage>
 </template>

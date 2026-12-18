@@ -9,7 +9,7 @@
 
     <!-- Main Register Card -->
     <div class="flex-1 flex items-center justify-center px-4 pb-8 md:pb-12">
-      <div class="w-full max-w-md md:max-w-lg lg:max-w-xl bg-white rounded-3xl shadow-2xl overflow-hidden">
+      <div class="w-full max-w-md md:max-w-lg lg:max-w-xl bg-white rounded-2xl shadow-2xl overflow-hidden">
         <div class="p-8 md:p-10 lg:p-12">
 
           <!-- Title -->
@@ -52,27 +52,20 @@
 
             <!-- Register Button -->
             <Button type="submit" :label="$t('auth.register_button')" :loading="authStore.loading"
-              class="w-full !bg-emerald-600 hover:!bg-emerald-700 active:!bg-emerald-800
-                     text-white font-semibold py-3.5 text-base rounded-2xl shadow-md transition-all"
+              class="w-full !bg-orange-500 hover:!bg-orange-600 active:!bg-orange-700 !border-none
+                     text-white font-semibold py-3.5 text-base !rounded-xl shadow-md transition-all"
               size="large" />
 
             <div v-if="authStore.error"
-              class="text-red-600 text-sm text-center bg-red-50 p-4 rounded-2xl border border-red-100" role="alert">
+              class="text-red-600 text-sm text-center bg-red-50 p-4 rounded-xl border border-red-100" role="alert">
               {{ authStore.error }}
             </div>
           </form>
 
-          <!-- Divider -->
-          <div class="flex items-center gap-4 my-8">
-            <div class="flex-1 h-px bg-slate-200"></div>
-            <span class="text-slate-400 text-sm font-medium px-3">{{ $t('auth.or') }}</span>
-            <div class="flex-1 h-px bg-slate-200"></div>
-          </div>
-
           <!-- Login Link -->
-          <div class="text-center mt-8 text-slate-600 text-sm">
+          <div class="text-center mt-8 pt-6 border-t border-slate-100 text-slate-600 text-sm">
             {{ $t('auth.have_account') }}
-            <router-link to="/login" class="text-emerald-600 font-semibold hover:underline">
+            <router-link to="/login" class="text-orange-600 font-semibold hover:underline">
               {{ $t('auth.login_here') }}
             </router-link>
           </div>

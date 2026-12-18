@@ -33,7 +33,13 @@
             <Column field="causer" header="Pelaku" class="w-48">
               <template #body="{ data }">
                 <div class="flex items-center gap-2" v-if="data.causer">
-                  <Avatar :image="data.causer.avatar_url" shape="circle" size="small" />
+                  <Avatar
+                    :image="data.causer.avatar_url || undefined"
+                    :label="!data.causer.avatar_url ? (data.causer.name?.[0] || 'U').toUpperCase() : undefined"
+                    shape="circle"
+                    size="small"
+                    class="!bg-orange-100 !text-orange-700 font-bold"
+                  />
                   <div class="flex flex-col">
                     <span class="text-sm font-bold text-slate-700">{{ data.causer.name }}</span>
                     <span class="text-[10px] text-slate-400 uppercase font-bold">{{ data.causer.role }}</span>

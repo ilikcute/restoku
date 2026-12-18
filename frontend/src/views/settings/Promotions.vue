@@ -14,7 +14,7 @@
         <div class="space-y-1">
             <!-- Main Content Card -->
             <Card
-                class="!rounded-3xl border-none shadow-sm overflow-hidden bg-white"
+                class="!rounded-xl overflow-hidden bg-white"
             >
                 <template #content>
                     <AppDataTable
@@ -58,7 +58,7 @@
                                                     slotProps.data.type,
                                                 )
                                             "
-                                            class="!text-[9px] !px-2 !py-0.5"
+                                            class="!text-[10px] !px-2 !py-0.5"
                                         />
                                         <span
                                             v-if="
@@ -75,13 +75,13 @@
                                             v-if="slotProps.data.is_multiple"
                                             value="Kelipatan"
                                             severity="secondary"
-                                            class="!text-[8px] !bg-slate-100 !text-slate-500 !border-slate-200 !px-1.5 !py-0.5"
+                                            class="!text-[10px] !bg-slate-100 !text-slate-600 !border-slate-200 !px-1.5 !py-0.5"
                                         />
                                         <Tag
                                             v-if="slotProps.data.is_stackable"
                                             value="Stackable"
                                             severity="info"
-                                            class="!text-[8px] !bg-blue-50 !text-blue-500 !border-blue-100 !px-1.5 !py-0.5"
+                                            class="!text-[10px] !bg-blue-50 !text-blue-600 !border-blue-100 !px-1.5 !py-0.5"
                                         />
                                     </div>
                                 </div>
@@ -192,8 +192,8 @@
                 :style="{ width: '600px' }"
                 :header="item.id ? 'Edit Promosi' : 'Promosi Baru'"
                 :modal="true"
-                class="p-fluid !rounded-3xl overflow-hidden shadow-2xl"
-                pt:root:class="!rounded-3xl"
+                class="p-fluid !rounded-xl overflow-hidden shadow-2xl"
+                pt:root:class="!rounded-xl"
                 pt:header:class="!bg-slate-50 !p-6 !border-b !border-slate-100"
                 pt:content:class="!p-6"
             >

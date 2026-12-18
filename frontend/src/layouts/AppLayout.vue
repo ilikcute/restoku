@@ -12,7 +12,7 @@
       <AppHeader @toggle-sidebar="sidebarOpen = !sidebarOpen" />
 
       <!-- Scrollable Content Canvas -->
-      <main class="flex-1 overflow-y-auto p-4 md:p-6">
+      <main class="flex-1 overflow-y-auto app-scrollbar p-4 md:p-6">
         <router-view />
       </main>
     </div>
@@ -37,14 +37,3 @@ onMounted(() => {
   shiftStore.fetchCurrentShift();
 });
 </script>
-
-<style scoped>
-main::-webkit-scrollbar {
-  display: none;
-}
-
-main {
-  scrollbar-width: none;
-  -ms-overflow-style: none;
-}
-</style>

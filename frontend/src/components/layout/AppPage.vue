@@ -1,8 +1,8 @@
 <template>
-  <div class="space-y-5 animate-in fade-in duration-500">
+  <div class="space-y-5">
     <!-- Teleport Page Header to AppHeader -->
     <Teleport to="#app-header-title" v-if="isMounted">
-      <div class="flex flex-col justify-center animate-in fade-in duration-300">
+      <div class="flex flex-col justify-center">
         <h1 :class="['text-lg font-bold tracking-tight leading-tight', layoutTheme.pageHeader.title]">
           {{ title }}
         </h1>
@@ -22,21 +22,21 @@
 
     <!-- Teleport Actions to AppHeader -->
     <Teleport to="#app-header-actions" v-if="isMounted && $slots.actions">
-      <div class="flex items-center gap-2 animate-in fade-in duration-300">
+      <div class="flex items-center gap-2">
         <slot name="actions"></slot>
       </div>
     </Teleport>
 
-    <!-- Content Section -->
+    <!-- Content Section (clean canvas by default; opt-in white wrapper via :card="true") -->
     <div
-      v-if="!noCard"
-      class="bg-white rounded-xl shadow-xs border border-slate-200/80 overflow-hidden animate-in slide-in-from-bottom-2 duration-300"
+      v-if="card && !noCard"
+      class="bg-white rounded-xl shadow-xs border border-slate-200/80 overflow-hidden"
     >
       <div class="p-5 md:p-6">
         <slot></slot>
       </div>
     </div>
-    <div v-else class="animate-in slide-in-from-bottom-4 duration-500">
+    <div v-else>
       <slot></slot>
     </div>
   </div>
@@ -69,6 +69,10 @@ defineProps({
   breadcrumb: {
     type: Array,
     default: () => []
+  },
+  card: {
+    type: Boolean,
+    default: false
   },
   noCard: {
     type: Boolean,

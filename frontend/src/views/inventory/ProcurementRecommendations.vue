@@ -3,13 +3,13 @@
         :title="$t('inventory.recommendations')"
         :breadcrumb="[$t('common.purchasing'), $t('sidebar.procurement')]"
     >
-        <div class="space-y-1">
+        <div class="space-y-4">
             <!-- Controls -->
             <div
-                class="flex gap-3 bg-slate-50/50 p-1 rounded-2xl border border-slate-100"
+                class="flex flex-wrap items-center justify-between gap-3 bg-white p-3.5 rounded-xl border border-slate-200/80 shadow-xs"
             >
-                <div class="flex-1 !rounded-xl">
-                    <span class="text-sm font-medium text-slate-500"
+                <div class="flex flex-wrap items-center gap-3">
+                    <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider"
                         >{{ $t("inventory.days_of_sales") }}:</span
                     >
                     <SelectButton
@@ -27,24 +27,21 @@
                     @click="load"
                     :loading="loading"
                     v-tooltip="'Recalculate'"
-                    class="!rounded-xl shadow-sm"
+                    class="!rounded-lg"
                 />
             </div>
 
             <!-- Recommendations Table -->
-            <div
-                class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden"
+            <AppDataTable
+                framed
+                :value="rows"
+                :loading="loading"
+                paginator
+                :rows="10"
+                responsiveLayout="stack"
+                breakpoint="960px"
+                stripedRows
             >
-                <AppDataTable
-                    framed
-                    :value="rows"
-                    :loading="loading"
-                    paginator
-                    :rows="10"
-                    responsiveLayout="stack"
-                    breakpoint="960px"
-                    stripedRows
-                >
                     <template #empty>
                         <EmptyState
                             icon="pi pi-check-circle"
@@ -167,7 +164,6 @@
                         </template>
                     </Column>
                 </AppDataTable>
-            </div>
         </div>
     </AppPage>
 </template>

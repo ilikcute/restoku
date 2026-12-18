@@ -176,7 +176,7 @@
                   <div class="flex flex-col">
                     <span class="text-xs font-bold text-slate-700">{{ formatDate(data.start_time) }}</span>
                     <span v-if="data.end_time" class="text-[10px] text-slate-400">Durasi: {{ calculateDuration(data.start_time, data.end_time) }}</span>
-                    <Tag v-else value="ACTIVE" severity="success" class="w-fit text-[9px] py-0 px-1 mt-1" />
+                    <Tag v-else value="ACTIVE" severity="success" class="w-fit text-[10px] py-0 px-1.5 mt-1" />
                   </div>
                 </template>
               </Column>

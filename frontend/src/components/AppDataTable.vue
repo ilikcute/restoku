@@ -13,40 +13,42 @@
       </div>
     </div>
 
-    <DataTable
-      v-bind="attrs"
-      :value="value"
-      :loading="loading"
-      :paginator="paginator"
-      :rows="rows"
-      :totalRecords="totalRecords"
-      :lazy="lazy"
-      :first="first ?? 0"
-      :rowsPerPageOptions="rowsPerPageOptions"
-      :selectionMode="selectionMode"
-      :dataKey="dataKey"
-      :stripedRows="stripedRows"
-      class="app-table"
-      :class="{ 'app-table-compact': compact, 'app-table-striped': stripedRows, 'app-table-flat': flat }"
-      @page="onPage"
-      @rowSelect="$emit('rowSelect', $event)"
-      @rowUnselect="$emit('rowUnselect', $event)"
-      @selectAllChange="$emit('selectAllChange', $event)"
-      scrollable
-      scrollHeight="flex"
-      tableStyle="min-width: 100%"
-    >
-      <slot />
-      <template #header v-if="$slots.header">
-        <slot name="header" />
-      </template>
-      <template #footer v-if="$slots.footer">
-        <slot name="footer" />
-      </template>
-      <template #empty v-if="$slots.empty">
-        <slot name="empty" />
-      </template>
-    </DataTable>
+    <div class="overflow-x-auto app-scrollbar">
+      <DataTable
+        v-bind="attrs"
+        :value="value"
+        :loading="loading"
+        :paginator="paginator"
+        :rows="rows"
+        :totalRecords="totalRecords"
+        :lazy="lazy"
+        :first="first ?? 0"
+        :rowsPerPageOptions="rowsPerPageOptions"
+        :selectionMode="selectionMode"
+        :dataKey="dataKey"
+        :stripedRows="stripedRows"
+        :scrollable="scrollable"
+        :scrollHeight="scrollHeight"
+        class="app-table"
+        :class="{ 'app-table-compact': compact, 'app-table-striped': stripedRows, 'app-table-flat': flat }"
+        @page="onPage"
+        @rowSelect="$emit('rowSelect', $event)"
+        @rowUnselect="$emit('rowUnselect', $event)"
+        @selectAllChange="$emit('selectAllChange', $event)"
+        tableStyle="min-width: 100%"
+      >
+        <slot />
+        <template #header v-if="$slots.header">
+          <slot name="header" />
+        </template>
+        <template #footer v-if="$slots.footer">
+          <slot name="footer" />
+        </template>
+        <template #empty v-if="$slots.empty">
+          <slot name="empty" />
+        </template>
+      </DataTable>
+    </div>
   </div>
 </template>
 
@@ -76,17 +78,19 @@ const props = defineProps({
   stripedRows: { type: Boolean, default: false },
   compact: { type: Boolean, default: false },
   framed: { type: Boolean, default: false },
-  flat: { type: Boolean, default: false }
+  flat: { type: Boolean, default: false },
+  scrollable: { type: Boolean, default: false },
+  scrollHeight: { type: String, default: undefined }
 });
 
 const wrapperClass = computed(() => (
-  props.framed ? 'bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden' : ''
+  props.framed ? 'bg-white rounded-xl shadow-xs border border-slate-200/80 overflow-hidden' : ''
 ));
 
 const toolbarClass = computed(() => (
   props.framed
-    ? 'flex items-center justify-between gap-4 px-5 py-4 border-b border-slate-100'
-    : 'flex items-center justify-between gap-4 px-1 py-2'
+    ? 'flex flex-wrap items-center justify-between gap-3 px-5 py-4 border-b border-slate-100'
+    : 'flex flex-wrap items-center justify-between gap-3 px-1 py-2'
 ));
 
 function onPage(event) {

@@ -6,7 +6,7 @@
       <div class="lg:col-span-1 space-y-6">
         <Card class="border-none shadow-sm overflow-hidden">
           <template #header>
-            <div :class="isSelectedDateClosed ? 'bg-indigo-600' : 'bg-slate-700'" class="p-4 flex justify-between items-center transition-colors duration-500">
+            <div :class="isSelectedDateClosed ? 'bg-emerald-600' : 'bg-slate-900'" class="p-4 flex justify-between items-center transition-colors duration-300">
               <h3 class="text-white font-bold flex items-center gap-2">
                 <i class="pi pi-calendar"></i>
                 {{ isSelectedDateClosed ? 'Harian Telah Ditutup' : 'Tutup Harian' }}
@@ -16,15 +16,15 @@
           </template>
           <template #content>
             <div v-if="isSelectedDateClosed" class="text-center py-6 space-y-4">
-              <div class="w-20 h-20 bg-indigo-50 rounded-full flex items-center justify-center mx-auto text-indigo-500 ring-8 ring-indigo-50/50">
-                <i class="pi pi-check-circle text-4xl"></i>
+              <div class="w-16 h-16 bg-emerald-50 rounded-full flex items-center justify-center mx-auto text-emerald-600 ring-8 ring-emerald-50/60">
+                <i class="pi pi-check-circle text-3xl"></i>
               </div>
               <div class="px-4">
                 <p class="font-bold text-slate-800 text-lg">Harian Selesai</p>
                 <p class="text-xs text-slate-500 leading-relaxed">Laporan harian untuk tanggal {{ formattedSelectedDate }} telah diproses.</p>
               </div>
               <div class="px-4 pb-2">
-                <Button label="LIHAT DETAIL LAPORAN" icon="pi pi-file-pdf" class="w-full font-bold bg-indigo-50 text-indigo-700 border-none h-12" @click="showDetailForDate" />
+                <Button label="Lihat Detail Laporan" icon="pi pi-file-pdf" class="w-full font-semibold !bg-slate-900 hover:!bg-slate-800 !text-white !border-none !rounded-xl h-11" @click="showDetailForDate" />
               </div>
               <div class="px-4">
                 <Button label="Ganti Tanggal" text severity="secondary" size="small" @click="dateValue = new Date()" />
@@ -54,9 +54,9 @@
 
               <div class="px-2 pb-2">
                 <Button 
-                  label="PROSES TUTUP HARIAN" 
+                  label="Proses Tutup Harian" 
                   icon="pi pi-check-square" 
-                  class="w-full h-14 text-lg font-black tracking-widest shadow-xl shadow-indigo-100 rounded-2xl bg-indigo-600 border-none" 
+                  class="w-full h-12 text-base font-bold !rounded-xl !bg-orange-500 hover:!bg-orange-600 !border-none !text-white shadow-sm" 
                   :loading="saving" 
                   :disabled="isSelectedDateClosed"
                   @click="save" 
@@ -73,7 +73,7 @@
           <template #header>
             <div class="p-4 border-b border-slate-100 flex justify-between items-center bg-slate-50/50">
               <h3 class="font-bold text-slate-800 flex items-center gap-2 text-sm uppercase tracking-wider">
-                <i class="pi pi-history text-indigo-500"></i>
+                <i class="pi pi-history text-orange-500"></i>
                 Riwayat Tutup Harian
               </h3>
               <Button icon="pi pi-refresh" text rounded @click="load" :loading="loading" />

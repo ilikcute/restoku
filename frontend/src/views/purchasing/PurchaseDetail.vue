@@ -25,7 +25,7 @@
             </div>
           </div>
 
-          <AppDataTable framed :value="selected.items || []" class="app-table" stripedRows>
+          <AppDataTable flat :paginator="false" :value="selected.items || []" stripedRows>
             <template #empty>
               <EmptyState message="Tidak ada item." />
             </template>

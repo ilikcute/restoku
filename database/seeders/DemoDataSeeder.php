@@ -138,24 +138,30 @@ class DemoDataSeeder extends Seeder
         $adminRole = Role::firstOrCreate(['name' => 'admin']);
         $adminRole->syncPermissions($permissions);
 
-        // Role: Manager (Sebagian besar kecuali User Management & Tenant Settings)
+        // Role: Manager (Operasional & Laporan kecuali User/Role/Settings/Audit/DPKAD/Delete)
         $managerRole = Role::firstOrCreate(['name' => 'manager']);
         $managerPermissions = array_filter($permissions, function ($p) {
-            return ! Str::contains($p, ['users', 'roles', 'tenant-settings', 'delete']);
+            return ! Str::contains($p, ['users', 'roles', 'tenant-settings', 'delete', 'audit-logs', 'sync-dpkad']);
         });
         $managerRole->syncPermissions($managerPermissions);
 
-        // Role: Cashier (Hanya POS & Dashboard)
+        // Role: Cashier (Operasional kasir harian: POS, Shift, Pesanan, Retur Penjualan & Profil)
         $cashierRole = Role::firstOrCreate(['name' => 'cashier']);
         $cashierPermissions = [
+            'view-dashboard',
             'view-dashboard-stats',
+            'view-pos',
+            'view-shifts',
             'manage-shifts',
-            'create-orders',
+            'view-sales',
             'view-orders',
+            'create-orders',
             'view-order-receipt',
+            'view-sales-returns',
             'view-products',
             'view-customers',
             'create-customers',
+            'view-profile',
         ];
         $cashierRole->syncPermissions($cashierPermissions);
 
