@@ -119,12 +119,10 @@
 <script setup>
 import { reactive, ref } from "vue";
 import AppDataTable from "@/components/AppDataTable.vue";
-import StatusBadge from "@/components/StatusBadge.vue";
 import { useI18n } from "vue-i18n";
 import { useToast } from "primevue/usetoast";
 import { useConfirm } from "primevue/useconfirm";
 import { roleApi, userApi } from "@/api/settings";
-import Button from "primevue/button";
 import AppPage from "@/components/layout/AppPage.vue";
 import Column from "primevue/column";
 import Dialog from "primevue/dialog";

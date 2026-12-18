@@ -500,11 +500,9 @@
 <script setup>
 import { ref, onMounted } from "vue";
 import AppDataTable from "@/components/AppDataTable.vue";
-import StatusBadge from "@/components/StatusBadge.vue";
 import { promotionApi, productApi, categoryApi } from "@/api/master";
 import { useToast } from "primevue/usetoast";
 import AppPage from "@/components/layout/AppPage.vue";
-import Button from "primevue/button";
 import Column from "primevue/column";
 import Dialog from "primevue/dialog";
 import InputText from "primevue/inputtext";
@@ -531,7 +529,6 @@ const promotionTypes = [
     { label: "Pengumuman (Teks)", value: "announcement" },
     { label: "Diskon Persen (%)", value: "discount_percentage" },
     { label: "Diskon Tetap (Rp)", value: "discount_fixed" },
-    { label: "Beli X Gratis Y", value: "buy_x_get_y" },
 ];
 
 const applicableTypes = [

@@ -20,7 +20,8 @@ beforeEach(function () {
     $this->admin = User::factory()->admin()->create(['tenant_id' => $this->tenant->id]);
     Permission::findOrCreate('view-reports');
     Permission::findOrCreate('view-report-tax');
-    $this->admin->givePermissionTo(['view-reports', 'view-report-tax']);
+    Permission::findOrCreate('sync-dpkad');
+    $this->admin->givePermissionTo(['view-reports', 'view-report-tax', 'sync-dpkad']);
 
     $this->shift = Shift::factory()->create([
         'tenant_id' => $this->tenant->id,

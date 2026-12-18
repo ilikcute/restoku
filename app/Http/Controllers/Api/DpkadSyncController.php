@@ -16,13 +16,16 @@ class DpkadSyncController extends BaseApiController
      */
     public function sync(Request $request)
     {
-        $orderIds = $request->input('order_ids', []);
+        $validated = $request->validate([
+            'order_ids' => 'required|array|min:1',
+            'order_ids.*' => 'integer',
+        ]);
 
-        if (empty($orderIds)) {
-            return $this->errorResponse('Tidak ada order yang dipilih.', 400);
-        }
-
-        $result = $this->syncService->syncOrders($orderIds);
+        $result = $this->syncService->syncOrders(
+            $validated['order_ids'],
+            false,
+            $request->user()->tenant_id
+        );
         $syncedCount = $result['synced_count'];
 
         return $this->successResponse([

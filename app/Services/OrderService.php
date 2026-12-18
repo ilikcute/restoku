@@ -5,7 +5,7 @@ namespace App\Services;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\Promotion;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Cache;
 
 class OrderService
 {
@@ -16,14 +16,17 @@ class OrderService
 
     /**
      * Pembulatan ke atas ke kelipatan 1000 terdekat.
-     * Misal: 12.500 → 13.000 (rounding = 500 tidak, harus ke 1000).
-     * Misal: 12.001 → 13.000 (rounding = 999).
+     * Misal: 12.500 -> 13.000 (rounding = 500), 12.000,50 -> 13.000 (rounding = 999,50).
      */
     public static function calculateRounding(float $amount): float
     {
-        $remainder = (int) $amount % 1000;
+        if ($amount <= 0) {
+            return 0.0;
+        }
 
-        return $remainder > 0 ? 1000 - $remainder : 0;
+        $roundedUp = ceil($amount / 1000) * 1000;
+
+        return round($roundedUp - $amount, 2);
     }
 
     /**
@@ -103,6 +106,14 @@ class OrderService
             }
         }
 
+        // Lacak sisa kuota max_discount per promosi lintas item dalam 1 order
+        $promoRemainingCap = [];
+        foreach ($promotions as $promo) {
+            if ($promo->max_discount > 0) {
+                $promoRemainingCap[$promo->id] = (float) $promo->max_discount;
+            }
+        }
+
         foreach ($items as $item) {
             $product = $products->get($item['product_id']);
 
@@ -135,13 +146,21 @@ class OrderService
                 }
 
                 if ($isApplicable) {
-                    $totalVal = 0;
+                    $totalVal = 0.0;
                     if ($promo->type === 'discount_percentage') {
                         $totalVal = ($price * ($promo->discount_value / 100)) * $item['quantity'];
                     } elseif ($promo->type === 'discount_fixed') {
                         $totalVal = $promo->is_multiple
                             ? ($promo->discount_value * $item['quantity'])
                             : (float) $promo->discount_value;
+                    }
+
+                    if (isset($promoRemainingCap[$promo->id])) {
+                        $totalVal = min($totalVal, $promoRemainingCap[$promo->id]);
+                    }
+
+                    if ($totalVal <= 0) {
+                        continue;
                     }
 
                     if ($promo->is_stackable) {
@@ -163,19 +182,25 @@ class OrderService
 
             $linePromotionDiscount = $bestNonStackable['value'] + $stackableDiscountTotal;
 
-            // Kumpulkan semua ID promo yang diaplikasikan untuk audit
+            // Kumpulkan semua ID promo yang diaplikasikan untuk audit dan kurangi sisa max_discount
             $appliedPromotions = [];
             if ($bestNonStackable['id']) {
                 $appliedPromotions[] = [
                     'promotion_id' => $bestNonStackable['id'],
                     'discount_amount' => $bestNonStackable['value'],
                 ];
+                if (isset($promoRemainingCap[$bestNonStackable['id']])) {
+                    $promoRemainingCap[$bestNonStackable['id']] = max(0.0, $promoRemainingCap[$bestNonStackable['id']] - $bestNonStackable['value']);
+                }
             }
             foreach ($stackablePromosApplied as $sp) {
                 $appliedPromotions[] = [
                     'promotion_id' => $sp['id'],
                     'discount_amount' => $sp['amount'],
                 ];
+                if (isset($promoRemainingCap[$sp['id']])) {
+                    $promoRemainingCap[$sp['id']] = max(0.0, $promoRemainingCap[$sp['id']] - $sp['amount']);
+                }
             }
 
             // TOTAL DISKON UNTUK SELURUH BARIS INI
@@ -216,6 +241,14 @@ class OrderService
         $rounding = self::calculateRounding($grandTotalBeforeRounding);
         $grandTotal = $grandTotalBeforeRounding + $rounding;
 
+        $firstPromotionId = null;
+        foreach ($processedItems as $processedItem) {
+            if (! empty($processedItem['applied_promotions'][0]['promotion_id'])) {
+                $firstPromotionId = $processedItem['applied_promotions'][0]['promotion_id'];
+                break;
+            }
+        }
+
         return [
             'items' => $processedItems,
             'subtotal' => $subtotal,
@@ -225,29 +258,33 @@ class OrderService
             'grand_total_before_rounding' => $grandTotalBeforeRounding,
             'rounding' => $rounding,
             'grand_total' => $grandTotal,
-            'promotion_id' => $processedItems[0]['promotion_id'] ?? null, // Simpan jika ada (sementara ambil item pertama jika global)
+            'promotion_id' => $firstPromotionId,
         ];
     }
 
     /**
      * Generate nomor order unik format: ORD-YYMMDD-XXXX.
-     * Menggunakan lockForUpdate() dalam transaksi DB yang aktif.
+     * Dilindungi Cache::lock + lockForUpdate agar aman pada order pertama di hari baru.
      */
     public function generateOrderNumber(int $tenantId): string
     {
-        $datePrefix = 'ORD-'.date('ymd').'-';
+        $today = date('ymd');
+        $datePrefix = 'ORD-'.$today.'-';
 
-        $lastOrder = Order::where('order_number', 'LIKE', $datePrefix.'%')
-            ->where('tenant_id', $tenantId)
-            ->orderBy('id', 'desc')
-            ->lockForUpdate()
-            ->first();
+        return Cache::lock("order-seq:{$tenantId}:{$today}", 5)->block(3, function () use ($tenantId, $datePrefix) {
+            $lastOrder = Order::withTrashed()
+                ->where('order_number', 'LIKE', $datePrefix.'%')
+                ->where('tenant_id', $tenantId)
+                ->orderBy('id', 'desc')
+                ->lockForUpdate()
+                ->first();
 
-        $nextNumber = 1;
-        if ($lastOrder && preg_match('/(\d+)$/', $lastOrder->order_number, $matches)) {
-            $nextNumber = ((int) $matches[1]) + 1;
-        }
+            $nextNumber = 1;
+            if ($lastOrder && preg_match('/(\d+)$/', $lastOrder->order_number, $matches)) {
+                $nextNumber = ((int) $matches[1]) + 1;
+            }
 
-        return $datePrefix.str_pad($nextNumber, 4, '0', STR_PAD_LEFT);
+            return $datePrefix.str_pad((string) $nextNumber, 4, '0', STR_PAD_LEFT);
+        });
     }
 }

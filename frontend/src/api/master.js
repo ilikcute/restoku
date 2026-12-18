@@ -1,9 +1,5 @@
 import api from './axios';
 
-export const masterApi = {
-  getOptions: () => api.get('/master/options'),
-};
-
 export const productApi = {
   getInitData: () => api.get('/products/init'),
   getAll: (params) => api.get('/products', { params }),

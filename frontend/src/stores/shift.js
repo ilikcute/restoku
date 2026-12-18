@@ -20,8 +20,8 @@ export const useShiftStore = defineStore('shift', {
         this.loading = false;
       }
     },
-    async fetchShifts(page = 1) {
-      const response = await shiftApi.getAll({ page });
+    async fetchShifts(page = 1, perPage = 20) {
+      const response = await shiftApi.getAll({ page, per_page: perPage });
       const collection = response?.data?.data;
       this.shifts = collection?.data || [];
       return collection;

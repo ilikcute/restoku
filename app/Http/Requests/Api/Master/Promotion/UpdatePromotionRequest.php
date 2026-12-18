@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Api\Master\Promotion;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class UpdatePromotionRequest extends FormRequest
 {
@@ -13,18 +14,26 @@ class UpdatePromotionRequest extends FormRequest
 
     public function rules(): array
     {
+        $tenantId = $this->user()?->tenant_id;
+
         return [
             'title' => 'sometimes|required|string|max:255',
             'content' => 'nullable|string',
-            'type' => 'sometimes|required|string|in:announcement,discount_percentage,discount_fixed,buy_x_get_y',
+            'type' => 'sometimes|required|string|in:announcement,discount_percentage,discount_fixed',
             'discount_value' => 'required_if:type,discount_percentage,discount_fixed|numeric|min:0',
             'min_purchase' => 'nullable|numeric|min:0',
             'max_discount' => 'nullable|numeric|min:0',
             'applicable_type' => 'sometimes|required|string|in:all,products,categories',
             'product_ids' => 'nullable|array',
-            'product_ids.*' => 'exists:products,id',
+            'product_ids.*' => [
+                'integer',
+                Rule::exists('products', 'id')->where('tenant_id', $tenantId),
+            ],
             'category_ids' => 'nullable|array',
-            'category_ids.*' => 'exists:categories,id',
+            'category_ids.*' => [
+                'integer',
+                Rule::exists('categories', 'id')->where('tenant_id', $tenantId),
+            ],
             'requirement_data' => 'nullable|array',
             'is_active' => 'boolean',
             'start_date' => 'nullable|date',

@@ -9,8 +9,8 @@
         <div class="space-y-1">
             <!-- Data Table -->
             <div class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
-                <AppDataTable framed :value="rows" :loading="loading" paginator :rows="20" stripedRows
-                    class="app-table">
+                <AppDataTable framed :value="rows" :loading="loading" lazy paginator :rows="rowsPerPage" :first="first"
+                    :totalRecords="totalRecords" @page="onPage" stripedRows class="app-table">
                     <Column field="adjustment_number" header="Nomor" sortable class="font-bold text-primary-600" />
                     <Column field="adjustment_date" :header="$t('common.date')" sortable>
                         <template #body="{ data }">{{
@@ -234,14 +234,12 @@
 <script setup>
 import { reactive, ref, computed, onMounted } from "vue";
 import AppDataTable from '@/components/AppDataTable.vue';
-import StatusBadge from '@/components/StatusBadge.vue';
 import { useI18n } from "vue-i18n";
 import { useToast } from "primevue/usetoast";
 import { inventoryApi } from "@/api/inventory";
 import { productApi } from "@/api/master";
 import { unwrapCollection } from "@/utils/api";
 import AppPage from "@/components/layout/AppPage.vue";
-import DataTable from "primevue/datatable";
 import Column from "primevue/column";
 import Button from "primevue/button";
 import Tag from "primevue/tag";
@@ -257,6 +255,9 @@ const toast = useToast();
 const loading = ref(false);
 const saving = ref(false);
 const rows = ref([]);
+const totalRecords = ref(0);
+const rowsPerPage = ref(20);
+const first = ref(0);
 const products = ref([]);
 const dialogOpen = ref(false);
 const detailOpen = ref(false);
@@ -304,10 +305,6 @@ const totalGrossLoss = computed(() => {
         return sum;
     }, 0);
 });
-
-function abs(val) {
-    return Math.abs(val);
-}
 
 function openDialog(data = null) {
     if (data) {
@@ -381,17 +378,40 @@ function statusSeverity(status) {
     return maps[status] || "secondary";
 }
 
-async function loadProducts() {
-    const response = await productApi.getAll();
-    const rawData = response?.data?.data;
-    products.value = Array.isArray(rawData) ? rawData : rawData?.data || [];
+function onPage(event) {
+    first.value = event.first;
+    rowsPerPage.value = event.rows;
+    loadAdjustments(event.page + 1);
 }
 
-async function loadAdjustments() {
+async function loadProducts() {
+    try {
+        const response = await productApi.getAll({ per_page: 1000 });
+        products.value = unwrapCollection(response).items;
+    } catch (error) {
+        toast.add({
+            severity: "error",
+            summary: "Gagal",
+            detail: "Gagal memuat daftar produk.",
+            life: 3000,
+        });
+    }
+}
+
+async function loadAdjustments(page = 1) {
     loading.value = true;
     try {
-        const response = await inventoryApi.getAdjustments();
-        rows.value = unwrapCollection(response).items;
+        const response = await inventoryApi.getAdjustments({ page, per_page: rowsPerPage.value });
+        const unwrapped = unwrapCollection(response);
+        rows.value = unwrapped.items;
+        totalRecords.value = unwrapped.meta?.total ?? unwrapped.items.length;
+    } catch (error) {
+        toast.add({
+            severity: "error",
+            summary: "Gagal",
+            detail: error?.response?.data?.message || "Gagal memuat riwayat stock opname.",
+            life: 3000,
+        });
     } finally {
         loading.value = false;
     }

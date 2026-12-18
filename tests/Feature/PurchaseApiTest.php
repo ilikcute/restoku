@@ -16,7 +16,8 @@ beforeEach(function () {
     $this->tenant = Tenant::factory()->create();
     $this->user = User::factory()->admin()->create(['tenant_id' => $this->tenant->id]);
     Permission::findOrCreate('view-purchases');
-    $this->user->givePermissionTo('view-purchases');
+    Permission::findOrCreate('create-purchases');
+    $this->user->givePermissionTo(['view-purchases', 'create-purchases']);
     $this->supplier = Supplier::factory()->create(['tenant_id' => $this->tenant->id]);
     $this->account = Account::factory()->create(['tenant_id' => $this->tenant->id]);
     $this->product = Product::factory()->create(['tenant_id' => $this->tenant->id]);

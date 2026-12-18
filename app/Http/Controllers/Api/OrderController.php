@@ -27,9 +27,10 @@ class OrderController extends BaseApiController implements HasMiddleware
 
     public function index(Request $request)
     {
-        $perPage = (int) $request->query('per_page', 20);
+        $perPage = min(100, max(1, (int) $request->query('per_page', 20)));
         $status = $request->query('status');
-        $orders = $this->orderRepository->getAllByTenant($request->user()->tenant_id, $perPage, $status);
+        $search = $request->query('q');
+        $orders = $this->orderRepository->getAllByTenant($request->user()->tenant_id, $perPage, $status, $search);
 
         return $this->successResponse(OrderResource::collection($orders)->response()->getData(true));
     }
@@ -77,9 +78,9 @@ class OrderController extends BaseApiController implements HasMiddleware
             'status' => 'required|in:pending,preparing,ready,completed,cancelled',
         ]);
 
-        $order->update(['status' => $validated['status']]);
+        $updatedOrder = $this->orderRepository->updateStatus($order, $validated['status'], $request->user()->id);
 
-        return $this->successResponse(new OrderResource($order->load(['items.product', 'user', 'shift'])), 'Status order berhasil diperbarui.');
+        return $this->successResponse(new OrderResource($updatedOrder), 'Status order berhasil diperbarui.');
     }
 
     public function downloadReceipt(Order $order)

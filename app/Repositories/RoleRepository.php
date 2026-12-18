@@ -36,9 +36,13 @@ class RoleRepository
         return DB::transaction(function () use ($id, $data) {
             $role = Role::findOrFail($id);
 
-            // shortcut: Spatie roles are global across tenants; protect system role identities
+            // shortcut: Spatie roles are global across tenants; protect system role identities and admin privileges
             if (in_array($role->name, ['admin', 'manager', 'cashier']) && isset($data['name']) && $data['name'] !== $role->name) {
-                throw new \Exception('Cannot rename system roles.');
+                throw new \Exception('Cannot rename system roles.', 422);
+            }
+
+            if ($role->name === 'admin' && isset($data['permissions'])) {
+                throw new \Exception('Cannot modify admin role permissions.', 422);
             }
 
             if (isset($data['name'])) {
@@ -62,7 +66,7 @@ class RoleRepository
         $role = Role::findOrFail($id);
 
         if (in_array($role->name, ['admin', 'manager', 'cashier'])) {
-            throw new \Exception('Cannot delete system roles.');
+            throw new \Exception('Cannot delete system roles.', 422);
         }
 
         return $role->delete();

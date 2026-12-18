@@ -202,8 +202,8 @@ class ReportController extends BaseApiController
         $endDate = $request->query('end_date', now()->endOfDay()->format('Y-m-d'));
         $tenantId = $request->user()->tenant_id;
 
-        $shiftSalesTotals = $this->reportRepository->getShiftSalesTotals();
         $shifts = $this->reportRepository->getShifts($tenantId, $startDate, $endDate);
+        $shiftSalesTotals = $this->reportRepository->getShiftSalesTotals($tenantId, $shifts->pluck('id')->all());
 
         $writer = $this->exportService->exportShiftSalesExcel($shifts, $shiftSalesTotals, $startDate, $endDate);
         $fileName = 'Laporan_Per_Shift_'.$startDate.'_'.$endDate.'.xlsx';

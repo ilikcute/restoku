@@ -94,7 +94,7 @@
                 <Button 
                   label="BUKA SHIFT SEKARANG" 
                   icon="pi pi-play" 
-                  class="w-full h-16 text-xl font-black tracking-wider shadow-xl shadow-emerald-100 rounded-2xl" 
+                  class="w-full h-16 text-xl font-black tracking-wider !bg-orange-500 hover:!bg-orange-600 !border-none !text-white shadow-xl shadow-orange-100 rounded-2xl" 
                   :loading="loading" 
                   @click="openShift" 
                 />
@@ -161,8 +161,12 @@
             <AppDataTable 
               :value="history" 
               :loading="loadingHistory" 
+              lazy
               paginator 
-              :rows="10" 
+              :rows="rowsPerPage" 
+              :first="first"
+              :totalRecords="totalRecords"
+              @page="onPage"
               class="app-table"
               responsiveLayout="scroll"
               stripedRows
@@ -302,7 +306,6 @@
 <script setup>
 import axios from '@/api/axios';
 import AppDataTable from '@/components/AppDataTable.vue';
-import StatusBadge from '@/components/StatusBadge.vue';
 import { reactive, ref, onMounted } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useToast } from 'primevue/usetoast';
@@ -327,6 +330,9 @@ const shiftStore = useShiftStore();
 const loading = ref(false);
 const loadingHistory = ref(false);
 const history = ref([]);
+const totalRecords = ref(0);
+const rowsPerPage = ref(10);
+const first = ref(0);
 const startingCash = ref(0);
 const closeForm = reactive({ ending_cash: 0, notes: '' });
 
@@ -341,11 +347,18 @@ function calculateDuration(start, end) {
   return `${hours}j ${minutes}m`;
 }
 
-async function loadHistory() {
+function onPage(event) {
+  first.value = event.first;
+  rowsPerPage.value = event.rows;
+  loadHistory(event.page + 1);
+}
+
+async function loadHistory(page = 1) {
   loadingHistory.value = true;
   try {
-    const collection = await shiftStore.fetchShifts();
+    const collection = await shiftStore.fetchShifts(page, rowsPerPage.value);
     history.value = collection?.data || [];
+    totalRecords.value = collection?.meta?.total ?? history.value.length;
   } catch (error) {
     console.error('Failed to load shift history:', error);
     toast.add({ severity: 'error', summary: 'Gagal', detail: 'Gagal memuat riwayat shift.', life: 3000 });

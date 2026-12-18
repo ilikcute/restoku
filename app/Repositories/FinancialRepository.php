@@ -42,7 +42,9 @@ class FinancialRepository
             null,
             null,
             $validated['expense_category_id'] ?? null,
-            $validated['income_category_id'] ?? null
+            $validated['income_category_id'] ?? null,
+            null,
+            $validated['transaction_date'] ?? null
         );
     }
 
@@ -73,7 +75,7 @@ class FinancialRepository
     public function destroyAccount(Account $account)
     {
         if ($account->transactions()->count() > 0) {
-            throw new \Exception('Gagal menghapus. Rekening ini memiliki riwayat transaksi.');
+            throw new \Exception('Gagal menghapus. Rekening ini memiliki riwayat transaksi.', 422);
         }
 
         $account->delete();

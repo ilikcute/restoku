@@ -21,6 +21,7 @@
 /storage/pail
 /vendor
 /scratch
+/*.xlsx
 _ide_helper.php
 Homestead.json
 Homestead.yaml

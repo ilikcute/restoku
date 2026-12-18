@@ -1,17 +1,12 @@
 <template>
-    <AppPage :title="title" :breadcrumb="[$t('common.master_data'), title]">
+    <AppPage :title="title" :breadcrumb="[$t('common.master_data'), title]" no-card>
         <template #actions>
             <AppButton :label="createLabel" icon="pi pi-plus"
                 @click="openCreate" />
         </template>
 
-        <!-- Modern Card Container -->
-        <div class="modern-card">
-            <AppDataTable :framed="tableFramed" :flat="tableFlat" :value="rows" paginator :rows="10" :loading="loading"
-                v-model:first="first" class="modern-table" :pt="{
-                    wrapper: { class: 'border-none' },
-                    header: { class: 'border-b border-slate-100' }
-                }">
+        <AppDataTable :framed="tableFramed" :flat="tableFlat" :value="rows" paginator :rows="10" :loading="loading"
+            v-model:first="first">
                 <!-- Kolom No -->
                 <Column header="No" class="w-12 text-center">
                     <template #body="slotProps">
@@ -28,8 +23,8 @@
                             {{ data[field] }}
                         </span>
                         <div v-else-if="field === 'is_pkp'">
-                            <Tag v-if="data[field]" value="PKP" severity="info" class="modern-tag" />
-                            <Tag v-else value="Non-PKP" severity="secondary" class="modern-tag" />
+                            <Tag v-if="data[field]" value="PKP" severity="info" />
+                            <Tag v-else value="Non-PKP" severity="secondary" />
                         </div>
                         <span v-else class="text-slate-600">{{ data[field] }}</span>
                     </template>
@@ -38,14 +33,10 @@
                 <!-- Status -->
                 <Column :header="$t('common.status')" class="w-28">
                     <template #body="{ data }">
-                        <div :class="[
-                            'inline-flex items-center gap-2 px-3 py-1.5 rounded-2xl text-xs font-bold uppercase tracking-widest border',
-                            data.is_active ? 'bg-emerald-50 text-emerald-500 border-emerald-200' : 'bg-red-50 text-red-500 border-red-200'
-                        ]">
-                            <span
-                                :class="['inline-block w-[7px] h-[7px] rounded-full', data.is_active ? 'bg-emerald-500' : 'bg-red-500']"></span>
-                            {{ data.is_active ? $t("common.active") : $t("common.inactive") }}
-                        </div>
+                        <StatusBadge
+                            :status="data.is_active ? 'active' : 'inactive'"
+                            :label="data.is_active ? $t('common.active') : $t('common.inactive')"
+                        />
                     </template>
                 </Column>
 
@@ -59,7 +50,6 @@
                     </template>
                 </Column>
             </AppDataTable>
-        </div>
 
         <!-- Modern Dialog -->
         <Dialog v-model:visible="dialogOpen" modal :header="dialogTitle" :style="{ width: '380px' }"
@@ -124,7 +114,6 @@ import { reactive, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { useToast } from "primevue/usetoast";
 import { useConfirm } from "primevue/useconfirm";
-import Button from "primevue/button";
 import Column from "primevue/column";
 import Dialog from "primevue/dialog";
 import InputText from "primevue/inputtext";
@@ -133,6 +122,7 @@ import Checkbox from "primevue/checkbox";
 import Tag from "primevue/tag";
 import AppPage from "@/components/layout/AppPage.vue";
 import AppDataTable from "@/components/AppDataTable.vue";
+import StatusBadge from "@/components/StatusBadge.vue";
 
 const props = defineProps({
     title: { type: String, required: true },
@@ -183,7 +173,10 @@ function openEdit(row) {
     dialogTitle.value = `${$t("common.edit")} ${props.title}`;
     form.is_active = Boolean(row.is_active);
     props.formFields.forEach((field) => {
-        form[field.key] = row[field.key] ?? "";
+        form[field.key] =
+            field.type === "checkbox"
+                ? Boolean(row[field.key])
+                : (row[field.key] ?? "");
     });
     dialogOpen.value = true;
 }
@@ -193,6 +186,15 @@ async function load() {
     try {
         const response = await props.loader();
         rows.value = response?.data?.data || [];
+    } catch (error) {
+        toast.add({
+            severity: "error",
+            summary: "Gagal",
+            detail:
+                error?.response?.data?.message ||
+                `Gagal memuat data ${props.title}.`,
+            life: 3000,
+        });
     } finally {
         loading.value = false;
     }
@@ -211,6 +213,7 @@ async function save() {
         toast.add({
             severity: "success",
             summary: $t("common.save"),
+            detail: "Data berhasil disimpan.",
             life: 2000,
         });
         dialogOpen.value = false;
@@ -220,16 +223,17 @@ async function save() {
             errors.value = error.response.data.errors || {};
             toast.add({
                 severity: "error",
-                summary: $t("common.confirm"),
-                detail: "Please fix the errors below",
+                summary: "Validasi Gagal",
+                detail: "Mohon periksa kembali isian formulir.",
                 life: 3000,
             });
         } else {
             toast.add({
                 severity: "error",
-                summary: $t("common.save"),
+                summary: "Gagal Menyimpan",
                 detail:
-                    error?.response?.data?.message || "Please check your input",
+                    error?.response?.data?.message ||
+                    "Terjadi kesalahan saat menyimpan data.",
                 life: 3000,
             });
         }
@@ -268,40 +272,3 @@ function remove(row) {
 
 load();
 </script>
-
-
-<style scoped>
-/* === Modern Card Container === */
-.modern-card {
-    background: white;
-    border-radius: 20px;
-    box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.05),
-        0 4px 6px -4px rgb(0 0 0 / 0.05);
-    border: 1px solid #f1f5f9;
-    overflow: hidden;
-    padding: 8px;
-}
-
-/* === Modern Table === */
-.modern-table :deep(.p-datatable-thead > tr > th) {
-    background: #f8fafc;
-    color: #64748b;
-    font-size: 0.75rem;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-    padding: 1.25rem 0.75rem;
-    border-bottom: 1px solid #e2e8f0;
-}
-
-.modern-table :deep(.p-datatable-tbody > tr > td) {
-    padding: 1.1rem 0.75rem;
-    border-bottom: 1px solid #f1f5f9;
-    color: #1e2937;
-    font-size: 0.925rem;
-}
-
-.modern-table :deep(.p-datatable-tbody > tr:hover) {
-    background-color: #f8fafc;
-}
-</style>

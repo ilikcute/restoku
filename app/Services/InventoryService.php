@@ -138,10 +138,11 @@ class InventoryService
         ?int $referenceId = null,
         ?int $expenseCategoryId = null,
         ?int $incomeCategoryId = null,
-        ?int $shiftId = null
+        ?int $shiftId = null,
+        mixed $transactionDate = null
     ): Transaction {
         return DB::transaction(function () use (
-            $tenantId, $accountId, $userId, $type, $amount, $description, $referenceType, $referenceId, $expenseCategoryId, $incomeCategoryId, $shiftId
+            $tenantId, $accountId, $userId, $type, $amount, $description, $referenceType, $referenceId, $expenseCategoryId, $incomeCategoryId, $shiftId, $transactionDate
         ) {
             // 1. Update Account Balance
             $account = Account::where('tenant_id', $tenantId)
@@ -172,7 +173,7 @@ class InventoryService
                 'expense_category_id' => $expenseCategoryId,
                 'income_category_id' => $incomeCategoryId,
                 'transaction_number' => 'TRX-'.Str::ulid(),
-                'transaction_date' => now(),
+                'transaction_date' => $transactionDate ?? now(),
                 'type' => $type,
                 'amount' => $amount,
                 'description' => $description,
@@ -270,7 +271,7 @@ class InventoryService
                         continue;
                     }
                     if (($orderItem->return_quantity + $qtyToReturn) > $orderItem->quantity) {
-                        throw new Exception("Kuantitas retur melebihi kuantitas pesanan untuk produk: {$orderItem->product_name}");
+                        throw new Exception("Kuantitas retur melebihi kuantitas pesanan untuk produk: {$orderItem->product_name}", 422);
                     }
 
                     $unitDiscount = $orderItem->quantity > 0 ? ($orderItem->discount_amount / $orderItem->quantity) : 0;
@@ -350,7 +351,7 @@ class InventoryService
                         continue;
                     }
                     if (($purchaseItem->return_quantity + $qtyToReturn) > $purchaseItem->quantity) {
-                        throw new Exception("Kuantitas retur melebihi kuantitas pembelian untuk produk: {$purchaseItem->product_name}");
+                        throw new Exception("Kuantitas retur melebihi kuantitas pembelian untuk produk: {$purchaseItem->product_name}", 422);
                     }
 
                     $unitDiscount = $purchaseItem->quantity > 0 ? ($purchaseItem->discount_amount / $purchaseItem->quantity) : 0;

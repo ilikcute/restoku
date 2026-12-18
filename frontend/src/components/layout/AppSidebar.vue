@@ -95,7 +95,7 @@
                     ]"
                     @click="$emit('update:modelValue', false)"
                 >
-                    <i class="pi pi-layout text-base shrink-0" />
+                    <i class="pi pi-th-large text-base shrink-0" />
                     <span v-if="!isCollapsed" class="whitespace-nowrap">{{
                         $t("common.overview")
                     }}</span>
@@ -199,13 +199,17 @@
                 :class="['flex items-center gap-3 p-2 transition-colors cursor-pointer', layoutTheme.sidebar.footerCard]"
             >
                 <img
-                    :src="
-                        authStore.user?.attributes?.avatar_url ||
-                        `https://ui-avatars.com/api/?name=${authStore.user?.attributes?.name || 'Admin'}&background=f97316&color=fff&size=64`
-                    "
+                    v-if="authStore.user?.attributes?.avatar_url"
+                    :src="authStore.user.attributes.avatar_url"
                     alt="User"
-                    class="w-9 h-9 rounded-full border-2 border-orange-500/40"
+                    class="w-9 h-9 rounded-full object-cover border-2 border-orange-500/40 shrink-0"
                 />
+                <div
+                    v-else
+                    class="w-9 h-9 rounded-full bg-orange-500 text-white font-bold text-xs flex items-center justify-center border-2 border-orange-400/40 shrink-0"
+                >
+                    {{ userInitials }}
+                </div>
                 <div class="flex-1 overflow-hidden">
                     <p
                         :class="[
@@ -235,14 +239,20 @@
             </div>
             <div v-else class="flex justify-center">
                 <img
-                    :src="
-                        authStore.user?.attributes?.avatar_url ||
-                        `https://ui-avatars.com/api/?name=${authStore.user?.attributes?.name || 'Admin'}&background=f97316&color=fff&size=64`
-                    "
+                    v-if="authStore.user?.attributes?.avatar_url"
+                    :src="authStore.user.attributes.avatar_url"
                     alt="User"
-                    class="w-9 h-9 rounded-full border-2 border-orange-500/40 cursor-pointer"
+                    class="w-9 h-9 rounded-full object-cover border-2 border-orange-500/40 cursor-pointer"
                     @click="toggleUserMenu"
                 />
+                <button
+                    v-else
+                    type="button"
+                    class="w-9 h-9 rounded-full bg-orange-500 text-white font-bold text-xs flex items-center justify-center border-2 border-orange-400/40 cursor-pointer"
+                    @click="toggleUserMenu"
+                >
+                    {{ userInitials }}
+                </button>
             </div>
             <Menu
                 ref="userMenu"
@@ -278,6 +288,11 @@ const permissions = computed(
 const tenant = computed(
     () => authStore.user?.relationships?.tenant?.data?.attributes || {},
 );
+const userInitials = computed(() => {
+    const name = (authStore.user?.attributes?.name || "Admin").trim();
+    const parts = name.split(/\s+/);
+    return (parts[0]?.[0] || "A").toUpperCase() + (parts[1]?.[0] || "").toUpperCase();
+});
 const isCollapsed = ref(false);
 
 // State for open groups
@@ -343,12 +358,12 @@ const isGroupOpen = (label) => openGroups.value.has(label);
 const menuGroups = [
     {
         label: "common.dashboard",
-        icon: "pi pi-layout",
+        icon: "pi pi-th-large",
         permission: "view-dashboard",
         items: [
             {
                 to: "/dashboard",
-                icon: "pi pi-layout",
+                icon: "pi pi-th-large",
                 label: "common.overview",
             },
         ],

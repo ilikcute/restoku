@@ -94,6 +94,9 @@ class DashboardRepository
             ->join('products', 'order_items.product_id', '=', 'products.id')
             ->leftJoin('categories', 'products.category_id', '=', 'categories.id')
             ->where('orders.tenant_id', $tenantId)
+            ->where('orders.status', 'completed')
+            ->whereNull('orders.deleted_at')
+            ->whereNull('products.deleted_at')
             ->select(
                 'order_items.product_id',
                 'order_items.product_name',
@@ -111,16 +114,25 @@ class DashboardRepository
                 'category' => $item->category_name ?? 'Uncategorized',
                 'price' => (float) $item->price,
                 'orders' => (float) $item->total_sold,
-                'image' => $item->image ? asset('storage/'.$item->image) : 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=400&q=80',
-                'rating' => '4.5',
+                'image' => $item->image ? asset('storage/'.$item->image) : null,
             ]);
 
-        // 7. Recent Orders
+        // 7. Recent Orders (whitelist safe fields, omit internal tokens/keys)
         $recentOrders = Order::where('tenant_id', $tenantId)
-            ->with(['user'])
+            ->with(['user:id,name'])
             ->latest()
             ->limit(10)
-            ->get();
+            ->get()
+            ->map(fn (Order $order) => [
+                'id' => $order->id,
+                'order_number' => $order->order_number,
+                'customer_name' => $order->customer_name,
+                'status' => $order->status,
+                'payment_method' => $order->payment_method,
+                'total_amount' => (float) $order->total_amount,
+                'cashier_name' => $order->user?->name,
+                'created_at' => $order->created_at?->toIso8601String(),
+            ]);
 
         return [
             'sales_today' => $salesToday,

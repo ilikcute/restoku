@@ -47,7 +47,7 @@ class StoreOrderRequest extends FormRequest
             'items.*.price' => 'nullable|numeric',
             'items.*.discount_amount' => 'nullable|numeric',
             'items.*.notes' => 'nullable|string|max:255',
-            'payment_method' => ['required', Rule::in(['cash', 'debit', 'credit', 'e-wallet', 'split'])],
+            'payment_method' => ['required', Rule::in(['cash', 'qris', 'transfer', 'debit', 'credit', 'e-wallet', 'split'])],
             'cash_amount' => 'nullable|numeric|min:0',
             'non_cash_amount' => 'nullable|numeric|min:0',
             'order_type' => 'nullable|in:regular,ojol,wholesale',

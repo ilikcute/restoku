@@ -104,11 +104,10 @@
 </template>
 
 <script setup>
-import { ref, watch, reactive } from "vue";
+import { ref, watch, reactive, onUnmounted } from "vue";
 import { useRouter } from "vue-router";
 import { useI18n } from "vue-i18n";
 import { orderApi } from "@/api/sales";
-import { unwrapCollection } from "@/utils/api";
 import AppPage from "@/components/layout/AppPage.vue";
 import AppDataTable from "@/components/AppDataTable.vue";
 import StatusBadge from "@/components/StatusBadge.vue";
@@ -134,6 +133,8 @@ const statusOptions = [
     { label: "Cancelled", value: "cancelled" },
 ];
 
+let searchTimer = null;
+
 function onPage(event) {
     first.value = event.first;
     rowsPerPage.value = event.rows;
@@ -141,13 +142,27 @@ function onPage(event) {
 }
 
 watch(
-    filters,
+    () => filters.q,
+    () => {
+        clearTimeout(searchTimer);
+        searchTimer = setTimeout(() => {
+            first.value = 0;
+            load(1);
+        }, 350);
+    },
+);
+
+watch(
+    () => filters.status,
     () => {
         first.value = 0;
         load(1);
     },
-    { deep: true },
 );
+
+onUnmounted(() => {
+    if (searchTimer) clearTimeout(searchTimer);
+});
 
 async function load(page = 1) {
     loading.value = true;

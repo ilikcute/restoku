@@ -173,7 +173,6 @@
 <script setup>
 import axios from '@/api/axios';
 import AppDataTable from '@/components/AppDataTable.vue';
-import StatusBadge from '@/components/StatusBadge.vue';
 import { ref, computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useToast } from 'primevue/usetoast';

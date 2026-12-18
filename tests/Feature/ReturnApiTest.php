@@ -20,7 +20,8 @@ beforeEach(function () {
     $this->user = User::factory()->admin()->create(['tenant_id' => $this->tenant->id]);
     Permission::findOrCreate('view-sales-returns');
     Permission::findOrCreate('view-purchase-returns');
-    $this->user->givePermissionTo(['view-sales-returns', 'view-purchase-returns']);
+    Permission::findOrCreate('process-returns');
+    $this->user->givePermissionTo(['view-sales-returns', 'view-purchase-returns', 'process-returns']);
     $this->account = Account::factory()->create(['tenant_id' => $this->tenant->id]);
     $this->product = Product::factory()->create(['tenant_id' => $this->tenant->id]);
     $this->shift = Shift::factory()->create([

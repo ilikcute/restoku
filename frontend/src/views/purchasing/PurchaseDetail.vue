@@ -131,7 +131,6 @@
 <script setup>
 import axios from '@/api/axios';
 import AppDataTable from '@/components/AppDataTable.vue';
-import StatusBadge from '@/components/StatusBadge.vue';
 import EmptyState from '@/components/ui/EmptyState.vue';
 import { ref, onMounted } from 'vue';
 import { useRoute } from 'vue-router';

@@ -15,7 +15,10 @@ beforeEach(function () {
     $this->tenant = Tenant::factory()->create();
     $this->user = User::factory()->admin()->create(['tenant_id' => $this->tenant->id]);
     Permission::findOrCreate('view-products');
-    $this->user->givePermissionTo('view-products');
+    Permission::findOrCreate('create-products');
+    Permission::findOrCreate('edit-products');
+    Permission::findOrCreate('delete-products');
+    $this->user->givePermissionTo(['view-products', 'create-products', 'edit-products', 'delete-products']);
     $this->category = Category::factory()->create(['tenant_id' => $this->tenant->id]);
     $this->unit = Unit::factory()->create(['tenant_id' => $this->tenant->id]);
 });

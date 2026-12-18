@@ -178,7 +178,7 @@
             <div class="flex items-center gap-4">
               <div class="relative group">
                 <img v-if="imagePreview" :src="imagePreview" class="h-20 w-20 object-cover rounded-xl shadow-md" />
-                <img v-else-if="form.current_image" :src="getImageUrl(form.current_image)"
+                <img v-else-if="form.current_image" :src="form.current_image"
                   class="h-20 w-20 object-cover rounded-xl shadow-md" />
                 <div v-else class="h-20 w-20 rounded-xl bg-slate-200 flex items-center justify-center text-slate-400">
                   <i class="pi pi-image text-2xl"></i>
@@ -303,14 +303,6 @@ async function fetchNextCode() {
   }
 }
 
-function getImageUrl(path) {
-  if (!path) return '';
-  const baseUrl = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
-    ? 'http://restoku.test'
-    : window.location.origin;
-  return `${baseUrl}/storage/${path}`;
-}
-
 function onFileChange(event) {
   const file = event.target.files[0];
   if (file) {
@@ -388,7 +380,7 @@ watch(() => props.visible, (newVal) => {
         reorder_quantity: props.product.reorder_quantity || 0,
         safety_stock: props.product.safety_stock || 0,
         lead_time: props.product.lead_time || 0,
-        current_image: props.product.image
+        current_image: props.product.image_url || (props.product.image ? `/storage/${props.product.image}` : null)
       });
     } else {
       // Create mode: Auto-fetch next SKU
@@ -404,10 +396,14 @@ async function save() {
     payload.append('name', form.name);
     payload.append('short_name', form.short_name || '');
     payload.append('code', form.code || '');
-    payload.append('category_id', form.category_id);
-    if (form.brand_name) payload.append('brand_name', form.brand_name);
-    if (form.supplier_id) payload.append('supplier_id', form.supplier_id);
-    payload.append('unit_id', form.unit_id);
+    if (form.category_id != null) {
+      payload.append('category_id', form.category_id);
+    }
+    payload.append('brand_name', form.brand_name || '');
+    payload.append('supplier_id', form.supplier_id ?? '');
+    if (form.unit_id != null) {
+      payload.append('unit_id', form.unit_id);
+    }
     payload.append('stock_type', form.stock_type);
     payload.append('cost_price', form.cost_price || 0);
     payload.append('price', form.price || 0);

@@ -13,8 +13,12 @@
                 framed
                 :value="rows"
                 :loading="loading"
+                lazy
                 paginator
-                :rows="20"
+                :rows="rowsPerPage"
+                :first="first"
+                :totalRecords="totalRecords"
+                @page="onPage"
                 class="app-table"
                 responsiveLayout="scroll"
             >
@@ -331,10 +335,7 @@ import Dialog from "primevue/dialog";
 import Select from "primevue/select";
 import SelectButton from "primevue/selectbutton";
 import InputNumber from "primevue/inputnumber";
-import InputText from "primevue/inputtext";
 import DatePicker from "primevue/datepicker";
-import Tag from "primevue/tag";
-import Card from "primevue/card";
 import Textarea from "primevue/textarea";
 
 const { t: $t } = useI18n();
@@ -342,6 +343,9 @@ const toast = useToast();
 const loading = ref(false);
 const saving = ref(false);
 const rows = ref([]);
+const totalRecords = ref(0);
+const rowsPerPage = ref(20);
+const first = ref(0);
 const accounts = ref([]);
 const expenseCategories = ref([]);
 const incomeCategories = ref([]);
@@ -374,12 +378,31 @@ function openDialog() {
     dialogOpen.value = true;
 }
 
-async function loadRows() {
+function onPage(event) {
+    first.value = event.first;
+    rowsPerPage.value = event.rows;
+    loadRows(event.page + 1);
+}
+
+async function loadRows(page = 1) {
     loading.value = true;
     try {
-        const response = await financeApi.getTransactions();
+        const response = await financeApi.getTransactions({
+            page,
+            per_page: rowsPerPage.value,
+        });
         const unwrapped = unwrapCollection(response);
-        rows.value = unwrapped.items || unwrapped;
+        rows.value = unwrapped.items;
+        totalRecords.value = unwrapped.meta?.total ?? unwrapped.items.length;
+    } catch (error) {
+        toast.add({
+            severity: "error",
+            summary: "Gagal",
+            detail:
+                error?.response?.data?.message ||
+                "Gagal memuat transaksi keuangan.",
+            life: 3000,
+        });
     } finally {
         loading.value = false;
     }

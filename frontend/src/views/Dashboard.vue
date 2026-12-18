@@ -21,7 +21,6 @@
           <template #title>
             <div class="flex items-center justify-between text-slate-800 px-2 pt-2">
               <div class="font-bold text-lg">{{ $t('dashboard.sales_revenue') }}</div>
-              <Button icon="pi pi-ellipsis-v" text rounded class="!text-slate-400" />
             </div>
           </template>
           <template #content>
@@ -50,15 +49,17 @@
               </div>
               <div v-for="(menu, i) in dashboardStore.trendingProducts" :key="i"
                 class="flex items-center gap-4 py-3 border-b border-slate-100 last:border-0">
-                <img :src="menu.image" alt="Menu" class="w-16 h-16 object-cover rounded-xl shadow-sm" />
-                <div class="flex-1">
+                <img v-if="menu.image" :src="menu.image" :alt="menu.name" class="w-16 h-16 object-cover rounded-xl shadow-sm shrink-0" />
+                <div v-else class="w-16 h-16 rounded-xl bg-slate-100 border border-slate-200/70 flex items-center justify-center text-slate-400 shrink-0">
+                  <i class="pi pi-image text-xl"></i>
+                </div>
+                <div class="flex-1 min-w-0">
                   <div class="flex justify-between items-start">
-                    <h4 class="font-bold text-slate-800 text-sm">{{ menu.name }}</h4>
-                    <span class="font-bold text-red-500 text-sm whitespace-nowrap ml-2">Rp {{ money(menu.price) }}</span>
+                    <h4 class="font-bold text-slate-800 text-sm truncate">{{ menu.name }}</h4>
+                    <span class="font-bold text-orange-600 text-sm whitespace-nowrap ml-2">Rp {{ money(menu.price) }}</span>
                   </div>
                   <p class="text-xs text-slate-500 mt-0.5">{{ menu.category }}</p>
                   <div class="flex items-center gap-4 mt-2 text-xs font-semibold text-slate-600">
-                    <span><i class="pi pi-star-fill text-amber-400 text-[10px] mr-1"></i> {{ menu.rating }}</span>
                     <span><i class="pi pi-shopping-bag text-slate-400 text-[10px] mr-1"></i> {{ menu.orders }} {{ $t('dashboard.sold') }}</span>
                   </div>
                 </div>
@@ -81,17 +82,14 @@
         </template>
         <template #content>
           <div class="pt-2">
-            <AppDataTable :value="dashboardStore.recentOrders" :loading="dashboardStore.loading"
+            <AppDataTable :value="dashboardStore.recentOrders" :loading="dashboardStore.loading" :paginator="false"
               class="p-datatable-sm !border-t !border-slate-100">
               <Column field="order_number" :header="$t('dashboard.order_id')">
                 <template #body="{ data }"><span class="font-bold text-slate-700">{{ data.order_number }}</span></template>
               </Column>
               <Column :header="$t('common.status')">
                 <template #body="{ data }">
-                  <span
-                    :class="['px-3 py-1 text-xs font-bold rounded-lg', data.status === 'completed' ? 'bg-emerald-100 text-emerald-700' : 'bg-yellow-100 text-yellow-700']">
-                    {{ $t(`common.${data.status}`) }}
-                  </span>
+                  <StatusBadge :status="data.status || 'pending'" :label="$t(`common.${data.status}`)" />
                 </template>
               </Column>
               <Column :header="$t('checkout.customer')">
@@ -119,6 +117,7 @@
 <script setup>
 import { computed, onMounted } from 'vue';
 import AppDataTable from '@/components/AppDataTable.vue';
+import StatusBadge from '@/components/StatusBadge.vue';
 import MetricCard from '@/components/ui/MetricCard.vue';
 import { money } from '@/utils/formatters';
 import { useRouter } from 'vue-router';
@@ -150,8 +149,8 @@ const cards = computed(() => {
       value: dashboardStore.totalProducts,
       icon: 'pi pi-box',
       colorKey: 'indigo',
-      trend: 'up',
-      percent: '0'
+      trend: null,
+      percent: null
     },
     {
       label: 'dashboard.orders_today',

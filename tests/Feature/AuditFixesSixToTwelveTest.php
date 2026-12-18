@@ -33,7 +33,8 @@ test('finding 11: product slug is preserved when updating non-name fields', func
     $tenant = Tenant::factory()->create();
     $admin = User::factory()->admin()->create(['tenant_id' => $tenant->id]);
     Permission::findOrCreate('view-products');
-    $admin->givePermissionTo('view-products');
+    Permission::findOrCreate('edit-products');
+    $admin->givePermissionTo(['view-products', 'edit-products']);
 
     $category = Category::factory()->create(['tenant_id' => $tenant->id]);
     $unit = Unit::factory()->create(['tenant_id' => $tenant->id]);

@@ -25,35 +25,20 @@ class InventoryController extends BaseApiController
      */
     public function stockLevels(Request $request)
     {
-        \Log::info('Fetching stock levels', [
-            'tenant_id' => $request->user()->tenant_id,
-            'category_id' => $request->category_id,
+        $products = $this->inventoryRepository->getStockLevels(
+            $request->user()->tenant_id,
+            $request->integer('category_id') ?: null,
+            $request->query('q')
+        );
+
+        $totalStock = $products->sum(function ($p) {
+            return $p->stock ? $p->stock->current_stock : 0;
+        });
+
+        return $this->successResponse([
+            'data' => ProductStockResource::collection($products),
+            'total_stock' => $totalStock,
         ]);
-
-        try {
-            $products = $this->inventoryRepository->getStockLevels(
-                $request->user()->tenant_id,
-                $request->category_id,
-                $request->q
-            );
-
-            \Log::info('Products fetched', ['count' => $products->count()]);
-
-            $totalStock = $products->sum(function ($p) {
-                return $p->stock ? $p->stock->current_stock : 0;
-            });
-
-            return $this->successResponse([
-                'data' => ProductStockResource::collection($products),
-                'total_stock' => $totalStock,
-            ]);
-        } catch (\Exception $e) {
-            \Log::error('Stock levels error', [
-                'message' => $e->getMessage(),
-                'trace' => $e->getTraceAsString(),
-            ]);
-            throw $e;
-        }
     }
 
     /**
@@ -115,21 +100,17 @@ class InventoryController extends BaseApiController
         $tenantId = $request->user()->tenant_id;
         $userId = $request->user()->id;
 
-        try {
-            $adjustment = $this->inventoryRepository->processAdjustment(
-                $tenantId,
-                $userId,
-                $request->validated()
-            );
+        $adjustment = $this->inventoryRepository->processAdjustment(
+            $tenantId,
+            $userId,
+            $request->validated()
+        );
 
-            return $this->successResponse(
-                new StockAdjustmentResource($adjustment),
-                $request->status === 'A' ? 'Stock opname finalized successfully' : 'Draft saved successfully',
-                isset($request->id) ? 200 : 201
-            );
-        } catch (\Exception $e) {
-            return $this->errorResponse($e->getMessage(), 422);
-        }
+        return $this->successResponse(
+            new StockAdjustmentResource($adjustment),
+            $request->status === 'A' ? 'Stock opname finalized successfully' : 'Draft saved successfully',
+            isset($request->id) ? 200 : 201
+        );
     }
 
     /**
@@ -137,9 +118,10 @@ class InventoryController extends BaseApiController
      */
     public function adjustmentHistory(Request $request)
     {
+        $perPage = min(100, max(1, (int) $request->query('per_page', 20)));
         $adjustments = $this->inventoryRepository->getAdjustmentHistory(
             $request->user()->tenant_id,
-            20
+            $perPage
         );
 
         return $this->successResponse(StockAdjustmentResource::collection($adjustments)->response()->getData(true));

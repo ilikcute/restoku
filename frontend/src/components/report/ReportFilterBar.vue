@@ -75,7 +75,7 @@
         icon="pi pi-search"
         @click="$emit('search')"
         :loading="loading"
-        class="!rounded-xl shadow-xs !text-xs !py-1.5 !px-3.5 font-bold !bg-slate-900 !border-slate-900 hover:!bg-slate-800 text-white"
+        class="!rounded-xl shadow-xs !text-xs !py-1.5 !px-3.5 font-bold !bg-orange-500 !border-orange-500 hover:!bg-orange-600 text-white"
       />
     </div>
 

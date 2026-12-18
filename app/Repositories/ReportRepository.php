@@ -22,7 +22,7 @@ class ReportRepository
             ->selectRaw('
                 COUNT(*) as total_orders,
                 SUM(total_amount) as gross_sales,
-                SUM(COALESCE(subtotal, 0) - COALESCE(discount_amount, 0)) as net_sales,
+                SUM(COALESCE(subtotal, 0) - COALESCE(discount_amount, 0) - COALESCE(total_return, 0)) as net_sales,
                 SUM(tax_amount) as total_tax,
                 SUM(service_charge) as total_service,
                 SUM(discount_amount) as total_discount,
@@ -38,9 +38,14 @@ class ReportRepository
             ->whereNull('order_items.deleted_at')
             ->sum(DB::raw('order_items.cost_price * (order_items.quantity - order_items.return_quantity)'));
 
+        // Exclude Purchase payments (already accounted via COGS) and Order refunds/reversals (already subtracted from net_sales)
         $expenses = Transaction::where('tenant_id', $tenantId)
             ->where('type', 'expense')
             ->whereBetween('transaction_date', [$startDate, $endDate])
+            ->where(function ($q) {
+                $q->whereNull('reference_type')
+                    ->orWhereNotIn('reference_type', [Purchase::class, Order::class]);
+            })
             ->sum('amount');
 
         $otherIncome = Transaction::where('tenant_id', $tenantId)
@@ -75,7 +80,7 @@ class ReportRepository
 
                 foreach ($dayOrders as $order) {
                     foreach ($order->items as $item) {
-                        $catName = $item->product->category->name ?? 'Lain-lain';
+                        $catName = $item->product?->category?->name ?? 'Lain-lain';
                         $categories[$catName] = ($categories[$catName] ?? 0) + (float) $item->subtotal;
                     }
                     $subtotal += (float) $order->subtotal;
@@ -146,17 +151,22 @@ class ReportRepository
             ->get()
             ->groupBy('order_id');
 
-        return $dpkadOrders->map(function ($order) use ($dpkadItems) {
+        $productsByName = Product::with('category')
+            ->where('tenant_id', $tenantId)
+            ->get()
+            ->keyBy('name');
+
+        return $dpkadOrders->map(function ($order) use ($dpkadItems, $productsByName) {
             $order->created_at = Carbon::parse($order->created_at);
 
-            $items = collect($dpkadItems->get($order->id, []))->map(function ($item) {
-                $localProduct = Product::with('category')->where('name', $item->product_name)->first();
+            $items = collect($dpkadItems->get($order->id, []))->map(function ($item) use ($productsByName) {
+                $localProduct = $productsByName->get($item->product_name);
                 $categoryName = $localProduct?->category?->name ?? 'Lain-lain';
 
                 return (object) [
                     'subtotal' => (float) $item->subtotal,
                     'price' => (float) $item->price,
-                    'quantity' => (int) $item->quantity,
+                    'quantity' => (float) $item->quantity,
                     'product_name' => $item->product_name,
                     'product' => (object) [
                         'category' => (object) [
@@ -262,10 +272,12 @@ class ReportRepository
             ->get();
     }
 
-    public function getShiftSalesTotals(): Collection
+    public function getShiftSalesTotals(int $tenantId, ?array $shiftIds = null): Collection
     {
         return DB::table('orders')
+            ->where('tenant_id', $tenantId)
             ->whereNotNull('shift_id')
+            ->when($shiftIds !== null, fn ($q) => $q->whereIn('shift_id', $shiftIds))
             ->where('status', 'completed')
             ->whereNull('deleted_at')
             ->select('shift_id', DB::raw('SUM(total_amount) as sales_total'))

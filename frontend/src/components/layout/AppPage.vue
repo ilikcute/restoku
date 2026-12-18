@@ -43,7 +43,7 @@
 </template>
 
 <script setup>
-import { computed, ref, onMounted, onUnmounted } from 'vue';
+import { ref, onMounted, onUnmounted } from 'vue';
 import { layoutTheme } from './layoutTheme';
 
 const isMounted = ref(false);
@@ -57,8 +57,7 @@ onUnmounted(() => {
   document.body.classList.remove('has-page-title');
 });
 
-
-const props = defineProps({
+defineProps({
   title: {
     type: String,
     required: true
@@ -66,10 +65,6 @@ const props = defineProps({
   subtitle: {
     type: String,
     default: ''
-  },
-  accent: {
-    type: String,
-    default: 'orange'
   },
   breadcrumb: {
     type: Array,
@@ -79,17 +74,5 @@ const props = defineProps({
     type: Boolean,
     default: false
   }
-});
-
-const accentClass = computed(() => {
-  const map = {
-    orange: 'bg-orange-500',
-    emerald: 'bg-emerald-500',
-    blue: 'bg-blue-500',
-    rose: 'bg-rose-500',
-    amber: 'bg-amber-500',
-    indigo: 'bg-indigo-500'
-  };
-  return map[props.accent] || 'bg-orange-500';
 });
 </script>

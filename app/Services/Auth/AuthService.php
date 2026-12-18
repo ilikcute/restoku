@@ -3,6 +3,7 @@
 namespace App\Services\Auth;
 
 use App\Enums\UserRole;
+use App\Models\Tenant;
 use App\Models\User;
 use App\Repositories\AuthRepository;
 use Illuminate\Support\Facades\DB;
@@ -23,9 +24,17 @@ class AuthService
     public function register(array $data): array
     {
         return DB::transaction(function () use ($data) {
+            $baseSlug = Str::slug($data['tenant_name']) ?: 'tenant';
+            $slug = $baseSlug;
+            $suffix = 1;
+            while (Tenant::where('slug', $slug)->exists()) {
+                $slug = "{$baseSlug}-{$suffix}";
+                $suffix++;
+            }
+
             $tenant = $this->authRepository->createTenant([
                 'name' => $data['tenant_name'],
-                'slug' => Str::slug($data['tenant_name']),
+                'slug' => $slug,
             ]);
 
             $user = $this->authRepository->createUser([

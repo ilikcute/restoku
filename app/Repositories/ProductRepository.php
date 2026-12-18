@@ -6,8 +6,13 @@ use App\Models\Product;
 
 class ProductRepository
 {
-    public function getAllByTenant(int $tenantId, ?string $search = null, ?int $categoryId = null, ?int $perPage = null)
-    {
+    public function getAllByTenant(
+        int $tenantId,
+        ?string $search = null,
+        ?int $categoryId = null,
+        ?int $perPage = null,
+        ?int $unitId = null
+    ) {
         $query = Product::with(['category', 'unit', 'supplier', 'stock'])
             ->where('tenant_id', $tenantId);
 
@@ -21,6 +26,10 @@ class ProductRepository
 
         if ($categoryId) {
             $query->where('category_id', $categoryId);
+        }
+
+        if ($unitId) {
+            $query->where('unit_id', $unitId);
         }
 
         $query->orderBy('code', 'asc');
@@ -60,15 +69,6 @@ class ProductRepository
 
     public function getNextCode(int $tenantId): string
     {
-        $lastProduct = Product::where('tenant_id', $tenantId)
-            ->whereRaw('code REGEXP "^[0-9]+$"')
-            ->orderByRaw('CAST(code AS UNSIGNED) DESC')
-            ->first();
-
-        if (! $lastProduct) {
-            return '10000001';
-        }
-
-        return (string) ((int) $lastProduct->code + 1);
+        return Product::nextNumericCode($tenantId);
     }
 }

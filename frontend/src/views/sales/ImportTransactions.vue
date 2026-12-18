@@ -112,7 +112,7 @@
                     <Button 
                         label="Pilih File dari Komputer" 
                         icon="pi pi-plus" 
-                        class="!bg-emerald-600 !border-none !rounded-xl !px-4 !py-2.5 shadow-sm text-sm"
+                        class="!bg-orange-500 hover:!bg-orange-600 !border-none !rounded-xl !px-4 !py-2.5 shadow-sm text-sm"
                         @click.stop="triggerFileSelect"
                     />
                 </div>
@@ -144,7 +144,7 @@
                         <Button 
                             label="Mulai Import" 
                             icon="pi pi-upload" 
-                            class="!bg-emerald-600 !border-none !rounded-xl flex-1 !py-3 shadow-md shadow-emerald-100 disabled:opacity-50 disabled:cursor-not-allowed"
+                            class="!bg-orange-500 hover:!bg-orange-600 !border-none !rounded-xl flex-1 !py-3 shadow-md shadow-orange-100 disabled:opacity-50 disabled:cursor-not-allowed"
                             :loading="uploading"
                             :disabled="!hasActiveShiftToday"
                             @click="onStartImport"
@@ -321,7 +321,6 @@
 <script setup>
 import { ref, onMounted, computed, watch } from 'vue';
 import { useToast } from 'primevue/usetoast';
-import FileUpload from 'primevue/fileupload';
 import Button from 'primevue/button';
 import Checkbox from 'primevue/checkbox';
 import AppPage from '@/components/layout/AppPage.vue';
@@ -550,7 +549,9 @@ const resetStagingView = async () => {
         total_orders: 0,
         total_amount: 0,
         dates: [],
-        orders: []
+        orders: [],
+        active_shift: summary.value.active_shift,
+        mismatched_dates_count: 0
     };
     clearSelections();
     clearSelectedFile();

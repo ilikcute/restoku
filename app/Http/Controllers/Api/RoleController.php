@@ -44,12 +44,8 @@ class RoleController extends BaseApiController
 
     public function destroy(int $id)
     {
-        try {
-            $this->roleRepository->delete($id);
+        $this->roleRepository->delete($id);
 
-            return $this->successResponse(null, 'Role deleted successfully');
-        } catch (\Exception $e) {
-            return $this->errorResponse($e->getMessage(), 422);
-        }
+        return $this->successResponse(null, 'Role deleted successfully');
     }
 }

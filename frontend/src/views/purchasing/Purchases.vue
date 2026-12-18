@@ -29,8 +29,8 @@
         />
       </div>
 
-      <AppDataTable framed :value="filteredRows" :loading="loading" paginator :rows="20" class="app-table"
-        responsiveLayout="scroll">
+      <AppDataTable framed :value="filteredRows" :loading="loading" lazy paginator :rows="rowsPerPage" :first="first"
+        :totalRecords="totalRecords" @page="onPage" class="app-table" responsiveLayout="scroll">
       <Column field="purchase_number" :header="$t('purchasing.number')" style="width: 180px">
         <template #body="{ data }">
           <span class="font-mono font-bold text-slate-700 tracking-tighter">{{ data.purchase_number }}</span>
@@ -240,8 +240,7 @@
 <script setup>
 import axios from '@/api/axios';
 import AppDataTable from '@/components/AppDataTable.vue';
-import StatusBadge from '@/components/StatusBadge.vue';
-import { reactive, ref, computed, onMounted } from 'vue';
+import { reactive, ref, computed, watch, onMounted } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useToast } from 'primevue/usetoast';
 import { financeApi } from '@/api/finance';
@@ -249,6 +248,7 @@ import { productApi, supplierApi } from '@/api/master';
 import { purchaseApi } from '@/api/sales';
 import { unwrapCollection } from '@/utils/api';
 import { useRouter } from 'vue-router';
+import { v4 as uuidv4 } from 'uuid';
 import Button from 'primevue/button';
 import InputText from 'primevue/inputtext';
 import AppPage from '@/components/layout/AppPage.vue';
@@ -257,7 +257,6 @@ import Dialog from 'primevue/dialog';
 import Select from 'primevue/select';
 import InputNumber from 'primevue/inputnumber';
 import DatePicker from 'primevue/datepicker';
-import Card from 'primevue/card';
 import { money, formatDate, downloadBlob } from '@/utils/formatters';
 
 const { t: $t } = useI18n();
@@ -266,6 +265,9 @@ const router = useRouter();
 const loading = ref(false);
 const saving = ref(false);
 const rows = ref([]);
+const totalRecords = ref(0);
+const rowsPerPage = ref(20);
+const first = ref(0);
 const filters = reactive({ q: '', supplier_id: null });
 
 const filteredRows = computed(() => {
@@ -284,7 +286,22 @@ const accounts = ref([]);
 const dialogOpen = ref(false);
 const purchaseDate = ref(new Date());
 const item = reactive({ product_id: null, quantity: 1, cost_price: 0 });
-const form = reactive({ supplier_id: null, payment_method: 'cash', account_id: null, purchase_date: '', items: [] });
+const form = reactive({
+  idempotency_key: '',
+  supplier_id: null,
+  payment_method: 'cash',
+  account_id: null,
+  purchase_date: '',
+  items: []
+});
+
+watch(() => form.payment_method, (method) => {
+  if (method === 'credit') {
+    form.account_id = null;
+  } else if (!form.account_id) {
+    form.account_id = accounts.value[0]?.id || null;
+  }
+});
 
 const totalAmount = computed(() => {
   return form.items.reduce((total, i) => total + (i.quantity * i.cost_price), 0);
@@ -299,12 +316,19 @@ function productCode(id) {
 }
 
 function openDialog() {
+  form.idempotency_key = uuidv4();
   form.supplier_id = null;
   form.payment_method = 'cash';
   form.account_id = accounts.value[0]?.id || null;
   form.items = [];
   purchaseDate.value = new Date();
   dialogOpen.value = true;
+}
+
+function onPage(event) {
+  first.value = event.first;
+  rowsPerPage.value = event.rows;
+  loadRows(event.page + 1);
 }
 
 function addItem() {
@@ -319,27 +343,34 @@ function removeItem(index) {
   form.items.splice(index, 1);
 }
 
-async function loadRows() {
+async function loadRows(page = 1) {
   loading.value = true;
   try {
-    const response = await purchaseApi.getAll();
-    rows.value = unwrapCollection(response).items;
+    const response = await purchaseApi.getAll({ page, per_page: rowsPerPage.value });
+    const unwrapped = unwrapCollection(response);
+    rows.value = unwrapped.items;
+    totalRecords.value = unwrapped.meta?.total ?? unwrapped.items.length;
+  } catch (error) {
+    toast.add({ severity: 'error', summary: 'Gagal', detail: error?.response?.data?.message || 'Gagal memuat data pembelian.', life: 3000 });
   } finally {
     loading.value = false;
   }
 }
 
 async function bootstrap() {
-  const [productRes, supplierRes, accountRes] = await Promise.all([
-    productApi.getAll(),
-    supplierApi.getAll(),
-    financeApi.getAccounts()
-  ]);
+  try {
+    const [productRes, supplierRes, accountRes] = await Promise.all([
+      productApi.getAll({ per_page: 1000 }),
+      supplierApi.getAll(),
+      financeApi.getAccounts()
+    ]);
 
-  // Unwrap properly to get the array
-  products.value = unwrapCollection(productRes).items;
-  suppliers.value = unwrapCollection(supplierRes).items;
-  accounts.value = unwrapCollection(accountRes).items;
+    products.value = unwrapCollection(productRes).items;
+    suppliers.value = unwrapCollection(supplierRes).items;
+    accounts.value = unwrapCollection(accountRes).items;
+  } catch (error) {
+    toast.add({ severity: 'error', summary: 'Gagal', detail: 'Gagal memuat data referensi pembelian.', life: 3000 });
+  }
 }
 
 function viewDetail(purchase) {
@@ -368,13 +399,20 @@ async function save() {
   try {
     const d = purchaseDate.value;
     const offset = d.getTimezoneOffset();
-    form.purchase_date = new Date(d.getTime() - (offset * 60 * 1000)).toISOString().split('T')[0];
+    const formattedDate = new Date(d.getTime() - (offset * 60 * 1000)).toISOString().split('T')[0];
 
-    await purchaseApi.create(form);
+    const payload = {
+      ...form,
+      account_id: form.payment_method === 'credit' ? null : form.account_id,
+      purchase_date: formattedDate
+    };
+
+    await purchaseApi.create(payload);
     dialogOpen.value = false;
     form.items = [];
     toast.add({ severity: 'success', summary: $t('common.save'), life: 2000 });
-    loadRows();
+    loadRows(1);
+    first.value = 0;
   } catch (error) {
     toast.add({ severity: 'error', summary: $t('common.save'), detail: error?.response?.data?.message || 'Validation failed', life: 3000 });
   } finally {

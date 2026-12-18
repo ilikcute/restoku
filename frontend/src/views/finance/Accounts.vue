@@ -246,14 +246,11 @@
 <script setup>
 import { ref, reactive, onMounted } from "vue";
 import AppDataTable from "@/components/AppDataTable.vue";
-import StatusBadge from "@/components/StatusBadge.vue";
 import { useI18n } from "vue-i18n";
 import { useToast } from "primevue/usetoast";
 import { financeApi } from "@/api/finance";
 import AppPage from "@/components/layout/AppPage.vue";
 import Column from "primevue/column";
-import Tag from "primevue/tag";
-import Button from "primevue/button";
 import Dialog from "primevue/dialog";
 import InputText from "primevue/inputtext";
 import InputNumber from "primevue/inputnumber";

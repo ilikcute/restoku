@@ -29,7 +29,8 @@ class ProductController extends BaseApiController
             $request->user()->tenant_id,
             $request->q,
             $request->integer('category_id') ?: null,
-            $request->integer('per_page') ?: 10
+            $request->integer('per_page') ?: 10,
+            $request->integer('unit_id') ?: null
         );
 
         return $this->successResponse([

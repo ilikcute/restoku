@@ -6,13 +6,13 @@
         <div class="flex items-center gap-2">
           <AppButton variant="secondary" label="Template" icon="pi pi-download" class="!px-3 !py-1.5 !text-xs !h-9"
             @click="downloadTemplate" />
-          <AppButton variant="secondary" label="Export" icon="pi pi-file-excel" class="!px-3 !py-1.5 !text-xs !h-9 !text-emerald-400"
+          <AppButton variant="secondary" label="Export" icon="pi pi-file-excel" class="!px-3 !py-1.5 !text-xs !h-9 !text-emerald-700"
             @click="exportProducts" />
           <AppButton variant="secondary" label="Import" icon="pi pi-upload" class="!px-4 !py-1.5 !text-xs !h-9"
             @click="$refs.fileInput.click()" :loading="importing" />
           <input type="file" ref="fileInput" class="hidden" accept=".xlsx,.xls,.csv" @change="handleImport" />
         </div>
-        <div class="hidden lg:block h-8 w-px bg-slate-700"></div>
+        <div class="hidden lg:block h-8 w-px bg-slate-200"></div>
         <AppButton :label="`${$t('common.add')} ${$t('sidebar.products')}`" icon="pi pi-plus" @click="openCreate" />
       </div>
     </template>
@@ -36,7 +36,7 @@
         </Column>
         <Column :header="$t('common.image')">
           <template #body="{ data }">
-            <img v-if="data.image" :src="getImageUrl(data.image)"
+            <img v-if="data.image_url || data.image" :src="data.image_url || `/storage/${data.image}`"
               class="w-10 h-10 object-cover rounded-full shadow-sm" />
             <div v-else
               class="w-10 h-10 bg-slate-50 border border-slate-100 rounded-full shadow-sm flex items-center justify-center text-slate-400">
@@ -96,15 +96,13 @@
 </template>
 
 <script setup>
-import { reactive, ref, watch } from 'vue';
+import { reactive, ref, watch, onUnmounted } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useToast } from 'primevue/usetoast';
 import { useConfirm } from 'primevue/useconfirm';
-import { productApi, masterApi } from '@/api/master';
+import { productApi } from '@/api/master';
 
-import Button from 'primevue/button';
 import Column from 'primevue/column';
-import Tag from 'primevue/tag';
 import Select from 'primevue/select';
 import InputText from 'primevue/inputtext';
 
@@ -150,20 +148,25 @@ function onPage(event) {
   loadProducts(event.page + 1);
 }
 
-// Watch filters — reset ke halaman 1 saat filter berubah
-watch(filters, () => {
+let searchTimer = null;
+
+// Watch filters — debounce text search, immediate on dropdown changes
+watch(() => filters.q, () => {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(() => {
+    first.value = 0;
+    loadProducts(1);
+  }, 350);
+});
+
+watch([() => filters.category_id, () => filters.unit_id], () => {
   first.value = 0;
   loadProducts(1);
-}, { deep: true });
+});
 
-// --- Helpers ---
-function getImageUrl(path) {
-  if (!path) return '';
-  const baseUrl = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
-    ? 'http://restoku.test'
-    : window.location.origin;
-  return `${baseUrl}/storage/${path}`;
-}
+onUnmounted(() => {
+  if (searchTimer) clearTimeout(searchTimer);
+});
 
 function stockSeverity(product) {
   if (!product.stock) return 'secondary';
@@ -283,6 +286,7 @@ async function loadProducts(page = 1) {
     const params = { page, per_page: rowsPerPage.value };
     if (filters.q) params.q = filters.q;
     if (filters.category_id) params.category_id = filters.category_id;
+    if (filters.unit_id) params.unit_id = filters.unit_id;
 
     const response = await productApi.getAll(params);
     // response.data.data = { data: [...items], meta: { total, ... } }

@@ -1,9 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router';
 import { useAuthStore } from '@/stores/auth';
 import { shiftApi } from '@/api/sales';
-const roleAll = ['admin', 'manager', 'cashier'];
-const roleAdminManager = ['admin', 'manager'];
-const roleAdmin = ['admin'];
 
 const router = createRouter({
   history: createWebHistory(),
@@ -71,8 +68,8 @@ const router = createRouter({
         { path: 'reports/purchases', name: 'reports-purchases', component: () => import('@/views/reports/PurchaseReport.vue'), meta: { auth: true, permission: 'view-report-purchases' } },
         { path: 'reports/sales-returns', name: 'reports-sales-returns', component: () => import('@/views/reports/SalesReturnReport.vue'), meta: { auth: true, permission: 'view-report-returns' } },
         { path: 'reports/purchase-returns', name: 'reports-purchase-returns', component: () => import('@/views/reports/PurchaseReturnReport.vue'), meta: { auth: true, permission: 'view-report-returns' } },
-        { path: 'reports/tax', name: 'reports-tax', component: () => import('@/views/reports/TaxReport.vue'), meta: { auth: true, permission: 'view-report-tax' } },
-        { path: 'reports/tax-fixed', name: 'reports-tax-fixed', component: () => import('@/views/reports/TaxFixedReport.vue'), meta: { auth: true, permission: 'view-report-tax' } },
+        { path: 'reports/tax', name: 'reports-tax', component: () => import('@/views/reports/TaxReport.vue'), meta: { auth: true, permission: 'view-report-tax' }, props: { fixed: false } },
+        { path: 'reports/tax-fixed', name: 'reports-tax-fixed', component: () => import('@/views/reports/TaxReport.vue'), meta: { auth: true, permission: 'view-report-tax' }, props: { fixed: true } },
         { path: 'reports/reconciliation', name: 'reports-reconciliation', component: () => import('@/views/reports/DpkadReconciliation.vue'), meta: { auth: true, permission: 'view-reports' } },
         { path: 'reports/audit-logs', name: 'reports-audit', component: () => import('@/views/reports/AuditLog.vue'), meta: { auth: true, permission: 'view-reports' } },
         

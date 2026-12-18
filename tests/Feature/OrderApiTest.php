@@ -21,7 +21,9 @@ beforeEach(function () {
     $this->tenant = Tenant::factory()->create();
     $this->cashier = User::factory()->cashier()->create(['tenant_id' => $this->tenant->id]);
     Permission::findOrCreate('view-orders');
-    $this->cashier->givePermissionTo('view-orders');
+    Permission::findOrCreate('create-orders');
+    Permission::findOrCreate('edit-order');
+    $this->cashier->givePermissionTo(['view-orders', 'create-orders', 'edit-order']);
     $this->shift = Shift::factory()->create([
         'tenant_id' => $this->tenant->id,
         'user_id' => $this->cashier->id,

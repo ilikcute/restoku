@@ -314,9 +314,7 @@
 <script setup>
 import { ref, onMounted, computed } from "vue";
 import AppDataTable from "@/components/AppDataTable.vue";
-import StatusBadge from "@/components/StatusBadge.vue";
 import ReportFilterBar from "@/components/report/ReportFilterBar.vue";
-import { useRouter } from "vue-router";
 import axios from "@/api/axios";
 import AppPage from "@/components/layout/AppPage.vue";
 import Card from "primevue/card";
@@ -324,10 +322,9 @@ import Column from "primevue/column";
 import Tag from "primevue/tag";
 import Chart from "primevue/chart";
 import { useToast } from "primevue/usetoast";
-import { money, formatDate, formatDatePayload, downloadBlob } from "@/utils/formatters";
+import { money, formatDatePayload, downloadBlob } from "@/utils/formatters";
 
 const toast = useToast();
-const router = useRouter();
 const loading = ref(false);
 const dates = ref([
     new Date(new Date().getFullYear(), new Date().getMonth(), 1),

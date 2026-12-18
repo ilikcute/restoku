@@ -22,9 +22,16 @@
                 <template #body="{ data }">
                     <div class="flex items-center gap-3">
                         <img
-                            :src="data.attributes?.avatar_url || `https://ui-avatars.com/api/?name=${data.attributes?.name || 'User'}&background=f97316&color=fff&size=64`"
-                            class="w-10 h-10 rounded-xl object-cover shadow-sm border border-slate-100"
+                            v-if="data.attributes?.avatar_url"
+                            :src="data.attributes.avatar_url"
+                            class="w-10 h-10 rounded-xl object-cover shadow-sm border border-slate-100 shrink-0"
                         />
+                        <div
+                            v-else
+                            class="w-10 h-10 rounded-xl bg-orange-500 text-white font-bold text-xs flex items-center justify-center shadow-sm shrink-0"
+                        >
+                            {{ getInitials(data.attributes?.name) }}
+                        </div>
                         <div class="flex flex-col">
                             <span class="font-bold text-slate-800">{{
                                 data.attributes?.name
@@ -85,12 +92,16 @@
                 <div class="flex flex-col items-center gap-3 py-2">
                     <div class="relative group">
                         <img
-                            :src="
-                                form.avatar_url ||
-                                'https://ui-avatars.com/api/?name=User&background=f1f5f9&color=94a3b8'
-                            "
+                            v-if="form.avatar_url"
+                            :src="form.avatar_url"
                             class="w-24 h-24 rounded-2xl object-cover border-2 border-slate-100 shadow-sm"
                         />
+                        <div
+                            v-else
+                            class="w-24 h-24 rounded-2xl bg-slate-100 text-slate-500 font-bold text-2xl flex items-center justify-center border-2 border-slate-200 shadow-sm"
+                        >
+                            {{ getInitials(form.name) }}
+                        </div>
                         <div
                             class="absolute inset-0 flex items-center justify-center bg-black/40 rounded-2xl opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
                         >
@@ -186,7 +197,6 @@ import { useI18n } from "vue-i18n";
 import { useToast } from "primevue/usetoast";
 import { useConfirm } from "primevue/useconfirm";
 import { userApi } from "@/api/settings";
-import Button from "primevue/button";
 import AppPage from "@/components/layout/AppPage.vue";
 import Column from "primevue/column";
 import Dialog from "primevue/dialog";
@@ -217,6 +227,11 @@ const form = reactive({
     avatar: null,
     avatar_url: "",
 });
+
+function getInitials(name) {
+    const parts = (name || "U").trim().split(/\s+/);
+    return (parts[0]?.[0] || "U").toUpperCase() + (parts[1]?.[0] || "").toUpperCase();
+}
 
 function resetForm() {
     editId.value = null;
@@ -265,6 +280,13 @@ async function load() {
     try {
         const response = await userApi.getAll();
         rows.value = response?.data?.data || [];
+    } catch (error) {
+        toast.add({
+            severity: "error",
+            summary: "Gagal",
+            detail: error?.response?.data?.message || "Gagal memuat daftar pengguna.",
+            life: 3000,
+        });
     } finally {
         loading.value = false;
     }
@@ -322,13 +344,22 @@ function remove(item) {
         message: `${$t("common.delete")} ${item.attributes?.name}?`,
         acceptClass: "p-button-danger",
         accept: async () => {
-            await userApi.delete(item.id);
-            toast.add({
-                severity: "success",
-                summary: $t("common.delete"),
-                life: 2000,
-            });
-            load();
+            try {
+                await userApi.delete(item.id);
+                toast.add({
+                    severity: "success",
+                    summary: $t("common.delete"),
+                    life: 2000,
+                });
+                load();
+            } catch (error) {
+                toast.add({
+                    severity: "error",
+                    summary: "Gagal",
+                    detail: error?.response?.data?.message || "Gagal menghapus pengguna.",
+                    life: 4000,
+                });
+            }
         },
     });
 }

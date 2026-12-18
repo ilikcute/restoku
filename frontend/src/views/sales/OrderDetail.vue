@@ -279,7 +279,6 @@
 <script setup>
 import axios from "@/api/axios";
 import AppDataTable from '@/components/AppDataTable.vue';
-import StatusBadge from '@/components/StatusBadge.vue';
 import EmptyState from '@/components/ui/EmptyState.vue';
 import { ref, onMounted } from "vue";
 import { useRoute } from "vue-router";
@@ -287,7 +286,6 @@ import { useI18n } from "vue-i18n";
 import { orderApi } from "@/api/sales";
 import { unwrapItem } from "@/utils/api";
 import AppPage from "@/components/layout/AppPage.vue";
-import DataTable from "primevue/datatable";
 import Column from "primevue/column";
 import Button from "primevue/button";
 import Tag from "primevue/tag";

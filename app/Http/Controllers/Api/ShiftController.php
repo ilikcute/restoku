@@ -21,7 +21,8 @@ class ShiftController extends BaseApiController
 
     public function index(Request $request)
     {
-        $shifts = $this->shiftRepository->getAllByTenant($request->user()->tenant_id, 20);
+        $perPage = min(100, max(1, (int) $request->query('per_page', 20)));
+        $shifts = $this->shiftRepository->getAllByTenant($request->user()->tenant_id, $perPage);
 
         return $this->successResponse(ShiftResource::collection($shifts)->response()->getData(true));
     }

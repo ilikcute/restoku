@@ -20,7 +20,8 @@ class PurchaseController extends BaseApiController
 
     public function index(Request $request)
     {
-        $purchases = $this->purchaseRepository->getAllByTenant($request->user()->tenant_id, 20);
+        $perPage = min(100, max(1, (int) $request->query('per_page', 20)));
+        $purchases = $this->purchaseRepository->getAllByTenant($request->user()->tenant_id, $perPage);
 
         return $this->successResponse(PurchaseResource::collection($purchases)->response()->getData(true));
     }
@@ -29,17 +30,13 @@ class PurchaseController extends BaseApiController
     {
         $validated = $request->validated();
 
-        try {
-            $purchase = $this->purchaseRepository->createPurchase(
-                $request->user()->tenant_id,
-                $request->user()->id,
-                $validated
-            );
+        $purchase = $this->purchaseRepository->createPurchase(
+            $request->user()->tenant_id,
+            $request->user()->id,
+            $validated
+        );
 
-            return $this->successResponse(new PurchaseResource($purchase), 'Purchase recorded and stock updated.', 201);
-        } catch (\Exception $e) {
-            return $this->errorResponse($e->getMessage(), 422);
-        }
+        return $this->successResponse(new PurchaseResource($purchase), 'Purchase recorded and stock updated.', 201);
     }
 
     public function show(Purchase $purchase)

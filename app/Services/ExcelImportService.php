@@ -34,7 +34,7 @@ class ExcelImportService
             ->first();
 
         if (! $activeShift) {
-            throw new \Exception('Tidak ada shift kasir yang aktif (status open). Harap buka shift terlebih dahulu sebelum mengimpor transaksi.');
+            throw new \Exception('Tidak ada shift kasir yang aktif (status open). Harap buka shift terlebih dahulu sebelum mengimpor transaksi.', 400);
         }
 
         // 2. Verifikasi tanggal shift aktif harus sama dengan tanggal hari ini
@@ -42,14 +42,14 @@ class ExcelImportService
         $shiftDate = $activeShift->start_time ? $activeShift->start_time->format('Y-m-d') : $today;
 
         if ($shiftDate !== $today) {
-            throw new \Exception("Shift aktif saat ini ($shiftDate) tidak sesuai dengan tanggal hari ini ($today). Harap tutup shift lama dan buka shift baru untuk hari ini.");
+            throw new \Exception("Shift aktif saat ini ($shiftDate) tidak sesuai dengan tanggal hari ini ($today). Harap tutup shift lama dan buka shift baru untuk hari ini.", 400);
         }
 
         $spreadsheet = IOFactory::load($filePath);
         $sheet = $spreadsheet->getSheetByName('Input');
 
         if (! $sheet) {
-            throw new \Exception("Sheet 'Input' tidak ditemukan dalam file Excel.");
+            throw new \Exception("Sheet 'Input' tidak ditemukan dalam file Excel.", 400);
         }
 
         $highestRow = $sheet->getHighestDataRow();
@@ -134,7 +134,7 @@ class ExcelImportService
         });
 
         if (empty($ordersData)) {
-            throw new \Exception("Tidak ditemukan transaksi untuk tanggal shift aktif ($shiftDate) pada file Excel. Transaksi dengan tanggal lain tidak diimpor.");
+            throw new \Exception("Tidak ditemukan transaksi untuk tanggal shift aktif ($shiftDate) pada file Excel. Transaksi dengan tanggal lain tidak diimpor.", 400);
         }
 
         // Process Database Insertion
@@ -177,7 +177,7 @@ class ExcelImportService
                             'tax_rate' => 1,
                             'service_charge_rate' => 1,
                             'is_active' => true,
-                            'stock_type' => 'unlimited',
+                            'stock_type' => 'untrackable',
                         ]);
                     }
 
@@ -237,7 +237,7 @@ class ExcelImportService
                 ->first();
 
             if (! $reverifiedShift) {
-                throw new \Exception('Verifikasi gagal: Shift kasir tidak aktif saat proses import disimpan.');
+                throw new \Exception('Verifikasi gagal: Shift kasir tidak aktif saat proses import disimpan.', 400);
             }
 
             // Verifikasi ulang: pastikan semua record temp_orders untuk tenant ini memiliki date = shiftDate
@@ -246,7 +246,7 @@ class ExcelImportService
                 ->count();
 
             if ($mismatchedDateCount > 0) {
-                throw new \Exception('Verifikasi gagal: Terdapat data transaksi yang tanggalnya tidak sesuai dengan shift aktif.');
+                throw new \Exception('Verifikasi gagal: Terdapat data transaksi yang tanggalnya tidak sesuai dengan shift aktif.', 400);
             }
 
             DB::commit();
@@ -313,21 +313,27 @@ class ExcelImportService
                 return $item;
             });
 
-        // All temp orders with already_imported and is_shift_date checks
-        $orders = TempOrder::where('tenant_id', $tenantId)
+        // All temp orders with already_imported (bulk lookup, no N+1) and is_shift_date checks
+        $rawOrders = TempOrder::where('tenant_id', $tenantId)
             ->where('total_amount', '>', 0)
             ->orderBy('order_number', 'asc')
-            ->get()
-            ->map(function ($order) use ($tenantId, $shiftDate) {
-                $order->already_imported = Order::where('tenant_id', $tenantId)
-                    ->where('order_number', $order->order_number)
-                    ->exists();
+            ->get();
 
-                $orderDate = $order->date ? Carbon::parse($order->date)->format('Y-m-d') : null;
-                $order->is_shift_date = ($shiftDate !== null && $orderDate === $shiftDate);
+        $existingOrderNumbers = $rawOrders->isNotEmpty()
+            ? Order::where('tenant_id', $tenantId)
+                ->whereIn('order_number', $rawOrders->pluck('order_number')->all())
+                ->pluck('order_number')
+                ->flip()
+            : collect();
 
-                return $order;
-            });
+        $orders = $rawOrders->map(function ($order) use ($existingOrderNumbers, $shiftDate) {
+            $order->already_imported = $existingOrderNumbers->has($order->order_number);
+
+            $orderDate = $order->date ? Carbon::parse($order->date)->format('Y-m-d') : null;
+            $order->is_shift_date = ($shiftDate !== null && $orderDate === $shiftDate);
+
+            return $order;
+        });
 
         $mismatchedCount = 0;
         if ($shiftDate) {
@@ -356,63 +362,66 @@ class ExcelImportService
     {
         $tenantId = $user->tenant_id;
 
-        // Verifikasi shift yang dituju
-        $shift = Shift::where('tenant_id', $tenantId)->find($shiftId);
-        if (! $shift || $shift->status !== 'open') {
-            throw new \Exception('Shift tidak ditemukan atau statusnya tidak aktif (open). Harap buka shift terlebih dahulu.');
-        }
-
-        $shiftDate = $shift->start_time ? $shift->start_time->format('Y-m-d') : null;
-        if (! $shiftDate) {
-            throw new \Exception('Tanggal shift kasir tidak valid.');
-        }
-
-        // Bersihkan data temporary yang kosong atau bernilai 0
-        TempOrder::where('tenant_id', $tenantId)
-            ->where(function ($q) {
-                $q->where('total_amount', '<=', 0)
-                    ->orWhereNull('total_amount')
-                    ->orWhereDoesntHave('items');
-            })
-            ->delete();
-
-        $query = TempOrder::where('tenant_id', $tenantId)
-            ->where('total_amount', '>', 0)
-            ->has('items')
-            ->with('items');
-
-        // Apply filters if provided
-        if (! empty($dates) && ! empty($orderNumbers)) {
-            $query->where(function ($q) use ($dates, $orderNumbers) {
-                $q->whereIn('date', $dates)
-                    ->orWhereIn('order_number', $orderNumbers);
-            });
-        } elseif (! empty($dates)) {
-            $query->whereIn('date', $dates);
-        } elseif (! empty($orderNumbers)) {
-            $query->whereIn('order_number', $orderNumbers);
-        }
-
-        $tempOrders = $query->get();
-
-        if ($tempOrders->isEmpty()) {
-            return 0;
-        }
-
-        // JEGATAN KRITIS: Tolak jika ada transaksi staging yang tanggalnya tidak sama dengan shift aktif!
-        foreach ($tempOrders as $tempOrder) {
-            $orderDate = $tempOrder->date ? Carbon::parse($tempOrder->date)->format('Y-m-d') : null;
-            if ($orderDate !== $shiftDate) {
-                throw new \Exception("Transaksi (#{$tempOrder->order_number}) dengan tanggal ($orderDate) tidak sama dengan tanggal shift aktif ($shiftDate). Proses impor dibatalkan untuk mencegah selisih tanggal laporan kasir.");
+        return DB::transaction(function () use ($tenantId, $user, $shiftId, $dates, $orderNumbers) {
+            // Verifikasi dan kunci shift yang dituju
+            $shift = Shift::where('tenant_id', $tenantId)
+                ->where('id', $shiftId)
+                ->lockForUpdate()
+                ->first();
+            if (! $shift || $shift->status !== 'open') {
+                throw new \Exception('Shift tidak ditemukan atau statusnya tidak aktif (open). Harap buka shift terlebih dahulu.', 400);
             }
-        }
 
-        $importedCount = 0;
-        $totalBatchAmount = 0.0;
-        $cachedProducts = Product::where('tenant_id', $tenantId)->get()->keyBy('name');
+            $shiftDate = $shift->start_time ? $shift->start_time->format('Y-m-d') : null;
+            if (! $shiftDate) {
+                throw new \Exception('Tanggal shift kasir tidak valid.', 400);
+            }
 
-        DB::beginTransaction();
-        try {
+            // Bersihkan data temporary yang kosong atau bernilai 0
+            TempOrder::where('tenant_id', $tenantId)
+                ->where(function ($q) {
+                    $q->where('total_amount', '<=', 0)
+                        ->orWhereNull('total_amount')
+                        ->orWhereDoesntHave('items');
+                })
+                ->delete();
+
+            $query = TempOrder::where('tenant_id', $tenantId)
+                ->where('total_amount', '>', 0)
+                ->has('items')
+                ->with('items')
+                ->lockForUpdate();
+
+            // Apply filters if provided
+            if (! empty($dates) && ! empty($orderNumbers)) {
+                $query->where(function ($q) use ($dates, $orderNumbers) {
+                    $q->whereIn('date', $dates)
+                        ->orWhereIn('order_number', $orderNumbers);
+                });
+            } elseif (! empty($dates)) {
+                $query->whereIn('date', $dates);
+            } elseif (! empty($orderNumbers)) {
+                $query->whereIn('order_number', $orderNumbers);
+            }
+
+            $tempOrders = $query->get();
+
+            if ($tempOrders->isEmpty()) {
+                return 0;
+            }
+
+            // JEGATAN KRITIS: Tolak jika ada transaksi staging yang tanggalnya tidak sama dengan shift aktif!
+            foreach ($tempOrders as $tempOrder) {
+                $orderDate = $tempOrder->date ? Carbon::parse($tempOrder->date)->format('Y-m-d') : null;
+                if ($orderDate !== $shiftDate) {
+                    throw new \Exception("Transaksi (#{$tempOrder->order_number}) dengan tanggal ($orderDate) tidak sama dengan tanggal shift aktif ($shiftDate). Proses impor dibatalkan untuk mencegah selisih tanggal laporan kasir.", 400);
+                }
+            }
+
+            $importedCount = 0;
+            $totalBatchAmount = 0.0;
+            $cachedProducts = Product::where('tenant_id', $tenantId)->get()->keyBy('name');
+
             foreach ($tempOrders as $tempOrder) {
                 // Lewati jika total 0 atau tanpa item
                 if ($tempOrder->total_amount <= 0 || $tempOrder->items->isEmpty()) {
@@ -444,6 +453,8 @@ class ExcelImportService
                     'total_amount' => $tempOrder->total_amount,
                     'paid_amount' => $tempOrder->total_amount,
                     'change_amount' => 0,
+                    'cash_amount' => $tempOrder->total_amount,
+                    'non_cash_amount' => 0,
                     'payment_method' => 'cash',
                     'status' => 'completed',
                     'created_at' => Carbon::parse($shiftDate.' '.now()->format('H:i:s')),
@@ -461,6 +472,7 @@ class ExcelImportService
                             'tax_rate' => 1,
                             'service_charge_rate' => 1,
                             'is_active' => true,
+                            'stock_type' => 'untrackable',
                         ]);
                         $cachedProducts->put($tempItem->product_name, $product);
                     }
@@ -488,15 +500,8 @@ class ExcelImportService
                 $shift->increment('cash_sales', $totalBatchAmount);
             }
 
-            DB::commit();
-
             return $importedCount;
-
-        } catch (\Exception $e) {
-            DB::rollBack();
-            Log::error('Commit Import Error: '.$e->getMessage());
-            throw $e;
-        }
+        });
     }
 
     private function parseDate(?string $dateStr): ?string

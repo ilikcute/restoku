@@ -10,7 +10,8 @@ beforeEach(function () {
     $this->tenant = Tenant::first() ?? Tenant::factory()->create();
     $this->user = User::factory()->for($this->tenant)->create(['role' => 'admin']);
     Permission::findOrCreate('view-business-profile');
-    $this->user->givePermissionTo('view-business-profile');
+    Permission::findOrCreate('manage-tenant-settings');
+    $this->user->givePermissionTo(['view-business-profile', 'manage-tenant-settings']);
 });
 
 it('can get printer settings', function () {

@@ -25,7 +25,7 @@
                 <Button
                     label="Unduh Backup Sekarang"
                     icon="pi pi-download"
-                    class="!rounded-2xl !px-8 !py-4 !bg-emerald-600 !border-none shadow-lg shadow-emerald-200"
+                    class="!rounded-2xl !px-8 !py-4 !bg-orange-500 hover:!bg-orange-600 !border-none shadow-lg shadow-orange-200"
                     :loading="exporting"
                     @click="exportDatabase"
                 />

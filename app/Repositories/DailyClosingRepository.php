@@ -25,10 +25,11 @@ class DailyClosingRepository
             // Check if closing already processed for this date
             $existingClosing = DailyClosing::where('tenant_id', $tenantId)
                 ->where('closing_date', $closingDate)
+                ->lockForUpdate()
                 ->first();
 
             if ($existingClosing) {
-                throw new \Exception("Closing harian untuk tanggal {$closingDate} sudah pernah diproses.");
+                throw new \Exception("Closing harian untuk tanggal {$closingDate} sudah pernah diproses.", 422);
             }
 
             // Validate: All shifts for this tenant on or before this date must be closed
@@ -38,7 +39,7 @@ class DailyClosingRepository
                 ->count();
 
             if ($openShifts > 0) {
-                throw new \Exception("Masih ada $openShifts Shift pada atau sebelum tanggal {$closingDate} yang belum ditutup. Tutup semua Shift sebelum melakukan Closing Harian.");
+                throw new \Exception("Masih ada $openShifts Shift pada atau sebelum tanggal {$closingDate} yang belum ditutup. Tutup semua Shift sebelum melakukan Closing Harian.", 422);
             }
 
             // Calculate totals for the day from closed Shifts
@@ -54,7 +55,12 @@ class DailyClosingRepository
                 ->whereIn('shift_id', $closedShiftIds)
                 ->where('status', 'completed')
                 ->sum('discount_amount');
-            $totalTransactions = $shiftQuery->sum(DB::raw('(SELECT COUNT(*) FROM orders WHERE orders.shift_id = shifts.id AND status = "completed")'));
+            $totalTransactions = $closedShiftIds->isNotEmpty()
+                ? Order::where('tenant_id', $tenantId)
+                    ->whereIn('shift_id', $closedShiftIds)
+                    ->where('status', 'completed')
+                    ->count()
+                : 0;
 
             $totalIncome = (float) $shiftQuery->sum('total_income');
             $totalExpense = (float) $shiftQuery->sum('total_expense');

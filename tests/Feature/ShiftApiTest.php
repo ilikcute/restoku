@@ -10,9 +10,10 @@ uses(RefreshDatabase::class);
 
 beforeEach(function () {
     Permission::findOrCreate('view-shifts');
+    Permission::findOrCreate('manage-shifts');
     $this->tenant = Tenant::factory()->create();
     $this->user = User::factory()->cashier()->create(['tenant_id' => $this->tenant->id]);
-    $this->user->givePermissionTo('view-shifts');
+    $this->user->givePermissionTo(['view-shifts', 'manage-shifts']);
 });
 
 test('cannot view shift belonging to another tenant', function () {
@@ -58,7 +59,7 @@ test('cannot open a new shift while current shift is still open', function () {
             'starting_cash' => 100000,
         ]);
 
-    $response->assertStatus(500)
+    $response->assertStatus(422)
         ->assertJsonPath('status', 'error')
         ->assertJsonFragment([
             'message' => 'Anda masih memiliki Shift yang terbuka.',

@@ -14,7 +14,8 @@ beforeEach(function () {
     $this->tenant = Tenant::factory()->create();
     $this->user = User::factory()->admin()->create(['tenant_id' => $this->tenant->id]);
     Permission::findOrCreate('view-transactions');
-    $this->user->givePermissionTo('view-transactions');
+    Permission::findOrCreate('create-finance-transactions');
+    $this->user->givePermissionTo(['view-transactions', 'create-finance-transactions']);
     $this->account = Account::factory()->create(['tenant_id' => $this->tenant->id]);
     $this->expenseCategory = ExpenseCategory::factory()->create(['tenant_id' => $this->tenant->id]);
     $this->incomeCategory = IncomeCategory::factory()->create(['tenant_id' => $this->tenant->id]);

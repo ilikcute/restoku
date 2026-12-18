@@ -30,7 +30,8 @@ class FinancialController extends BaseApiController
 
     public function transactions(Request $request)
     {
-        $transactions = $this->financialRepository->getTransactions($request->user()->tenant_id, 20);
+        $perPage = min(100, max(1, (int) $request->query('per_page', 20)));
+        $transactions = $this->financialRepository->getTransactions($request->user()->tenant_id, $perPage);
 
         return $this->successResponse(TransactionResource::collection($transactions)->response()->getData(true));
     }
@@ -80,12 +81,8 @@ class FinancialController extends BaseApiController
     {
         $this->authorizeTenant($account);
 
-        try {
-            $this->financialRepository->destroyAccount($account);
+        $this->financialRepository->destroyAccount($account);
 
-            return $this->successResponse(null, 'Akun berhasil dihapus.');
-        } catch (\Exception $e) {
-            return $this->errorResponse($e->getMessage(), 422);
-        }
+        return $this->successResponse(null, 'Akun berhasil dihapus.');
     }
 }

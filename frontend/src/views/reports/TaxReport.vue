@@ -1,7 +1,7 @@
 <template>
     <AppPage
-        title="Laporan Pajak (DPKAD)"
-        :breadcrumb="['Laporan', 'Laporan Pajak']"
+        :title="pageTitle"
+        :breadcrumb="['Laporan', breadcrumbLabel]"
     >
         <div class="space-y-4">
             <!-- Unified Filter & Export Bar -->
@@ -26,12 +26,11 @@
                         <div class="flex flex-col">
                             <span
                                 class="text-slate-800 font-black tracking-tight text-xl"
-                                >Rekapitulasi Penjualan Terlapor (TAX)</span
+                                >{{ recapTitle }}</span
                             >
                             <span
                                 class="text-xs text-slate-400 font-medium tracking-wide"
-                                >Hanya menampilkan data yang sudah disinkronkan
-                                ke DPKAD</span
+                                >{{ recapSubtitle }}</span
                             >
                         </div>
                     </div>
@@ -45,9 +44,7 @@
                         :loading="loading"
                     >
                         <template #empty>
-                            <EmptyState
-                                message="Tidak ada data transaksi yang tersinkron untuk periode ini."
-                            />
+                            <EmptyState :message="emptyRecapMessage" />
                         </template>
 
                         <Column
@@ -186,11 +183,10 @@
                     <div class="px-2">
                         <span
                             class="text-slate-800 font-black tracking-tight text-lg"
-                            >Rincian Transaksi Terlapor</span
+                            >{{ detailTitle }}</span
                         >
                         <p class="text-xs text-slate-400 font-medium">
-                            Daftar struk/bill yang ditarik ke dalam pelaporan
-                            pajak
+                            {{ detailSubtitle }}
                         </p>
                     </div>
                 </template>
@@ -213,9 +209,7 @@
                         :loading="loading"
                     >
                         <template #empty>
-                            <EmptyState
-                                message="Tidak ada detail faktur transaksi."
-                            />
+                            <EmptyState :message="emptyDetailMessage" />
                         </template>
 
                         <Column
@@ -304,9 +298,48 @@ import ReportFilterBar from "@/components/report/ReportFilterBar.vue";
 import EmptyState from "@/components/ui/EmptyState.vue";
 import Card from "primevue/card";
 import Column from "primevue/column";
-import { ref, onMounted, computed } from "vue";
+import { ref, onMounted, computed, watch } from "vue";
 import { useToast } from "primevue/usetoast";
 import { money, formatDateId, formatDatePayload, downloadBlob } from "@/utils/formatters";
+
+const props = defineProps({
+    fixed: { type: Boolean, default: false },
+});
+
+const pageTitle = computed(() =>
+    props.fixed ? "Laporan Pajak Fixed (DPKAD)" : "Laporan Pajak (DPKAD)",
+);
+const breadcrumbLabel = computed(() =>
+    props.fixed ? "Laporan Pajak Fixed" : "Laporan Pajak",
+);
+const recapTitle = computed(() =>
+    props.fixed
+        ? "Rekapitulasi Penjualan Terlapor Fixed (TAX)"
+        : "Rekapitulasi Penjualan Terlapor (TAX)",
+);
+const recapSubtitle = computed(() =>
+    props.fixed
+        ? "Membaca data langsung dari database DPKAD (resto_dpkad)"
+        : "Hanya menampilkan data yang sudah disinkronkan ke DPKAD",
+);
+const emptyRecapMessage = computed(() =>
+    props.fixed
+        ? "Tidak ada data transaksi di database DPKAD untuk periode ini."
+        : "Tidak ada data transaksi yang tersinkron untuk periode ini.",
+);
+const detailTitle = computed(() =>
+    props.fixed ? "Rincian Transaksi Terlapor DPKAD" : "Rincian Transaksi Terlapor",
+);
+const detailSubtitle = computed(() =>
+    props.fixed
+        ? "Daftar struk/bill yang tersimpan di database resto_dpkad"
+        : "Daftar struk/bill yang ditarik ke dalam pelaporan pajak",
+);
+const emptyDetailMessage = computed(() =>
+    props.fixed
+        ? "Tidak ada detail faktur transaksi di database DPKAD."
+        : "Tidak ada detail faktur transaksi.",
+);
 
 const toast = useToast();
 const loading = ref(false);
@@ -359,13 +392,16 @@ async function loadReport() {
             start_date: formatDatePayload(dates.value[0]),
             end_date: formatDatePayload(dates.value[1]),
         };
-        const response = await axios.get("/reports/tax", { params });
+        const endpoint = props.fixed ? "/reports/tax-fixed" : "/reports/tax";
+        const response = await axios.get(endpoint, { params });
         reportData.value = response.data.data || [];
     } catch (error) {
         toast.add({
             severity: "error",
             summary: "Gagal",
-            detail: "Gagal memuat laporan pajak.",
+            detail: props.fixed
+                ? "Gagal memuat laporan pajak fixed."
+                : "Gagal memuat laporan pajak.",
             life: 3000,
         });
     } finally {
@@ -374,11 +410,19 @@ async function loadReport() {
 }
 
 async function exportExcel() {
-    await downloadFile("/reports/export/tax-excel", "Laporan_Pajak", "xlsx", exportingExcel);
+    const url = props.fixed
+        ? "/reports/export/tax-fixed-excel"
+        : "/reports/export/tax-excel";
+    const prefix = props.fixed ? "Laporan_Pajak_Fixed" : "Laporan_Pajak";
+    await downloadFile(url, prefix, "xlsx", exportingExcel);
 }
 
 async function exportPdf() {
-    await downloadFile("/reports/export/tax-pdf", "Laporan_Pajak", "pdf", exportingPdf);
+    const url = props.fixed
+        ? "/reports/export/tax-fixed-pdf"
+        : "/reports/export/tax-pdf";
+    const prefix = props.fixed ? "Laporan_Pajak_Fixed" : "Laporan_Pajak";
+    await downloadFile(url, prefix, "pdf", exportingPdf);
 }
 
 async function downloadFile(url, prefix, type = "xlsx", loadingRef) {
@@ -411,6 +455,13 @@ async function downloadFile(url, prefix, type = "xlsx", loadingRef) {
         if (loadingRef) loadingRef.value = false;
     }
 }
+
+watch(
+    () => props.fixed,
+    () => {
+        loadReport();
+    },
+);
 
 onMounted(() => {
     loadReport();

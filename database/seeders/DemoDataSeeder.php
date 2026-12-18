@@ -121,6 +121,7 @@ class DemoDataSeeder extends Seeder
             'edit-users',
             'delete-users',
             'manage-users',
+            'manage-roles',
             'manage-roles-permissions',
 
             // Others

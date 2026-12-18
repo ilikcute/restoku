@@ -205,7 +205,8 @@
                         }}</span>
                         <span class="text-2xl font-bold text-primary-600">Rp {{ money(cartTotal) }}</span>
                     </div>
-                    <Button :label="$t('pos.proceed')" icon="pi pi-arrow-right" class="w-full h-12 text-lg font-bold"
+                    <Button :label="$t('pos.proceed')" icon="pi pi-arrow-right"
+                        class="w-full h-12 text-lg font-bold !bg-orange-500 hover:!bg-orange-600 !border-none !text-white"
                         :disabled="!cart.length" @click="showPayment = true" />
                 </div>
             </div>
@@ -216,7 +217,7 @@
             class="w-full max-w-[900px] mx-4 overflow-hidden" :pt="{ content: { class: 'p-0 overflow-hidden' } }">
             <div class="flex flex-col md:flex-row md:h-[500px] max-h-[90vh] overflow-y-auto md:overflow-hidden">
                 <!-- Left Side: Summary & Meta (40%) -->
-                <div class="w-[38%] bg-slate-50 p-4 border-r border-slate-100 flex flex-col gap-3 overflow-hidden">
+                <div class="w-full md:w-[38%] bg-slate-50 p-4 md:border-r border-slate-100 flex flex-col gap-3 overflow-hidden">
                     <div>
                         <h3 class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-3">
                             Ringkasan & Detail
@@ -239,7 +240,7 @@
                                 <span class="font-medium">Rp {{ money(cartTax) }}</span>
                             </div>
                             <div v-if="cartRounding !== 0"
-                                class="flex justify-between text-sm text-slate-600 text-amber-600">
+                                class="flex justify-between text-sm text-amber-600">
                                 <span>{{ $t("pos.rounding") }}</span>
                                 <span class="font-medium">Rp {{ money(cartRounding) }}</span>
                             </div>
@@ -351,8 +352,9 @@
                             <Button :label="$t('common.cancel')" severity="secondary" text
                                 class="flex-1 h-11 font-bold text-sm" @click="showPayment = false" />
                             <Button :label="$t('checkout.confirm_payment')" icon="pi pi-check"
-                                class="flex-[2] h-11 text-base font-black shadow-lg" :loading="saving" :disabled="paymentMethod === 'cash' && changeAmount < 0
-                                    " @click="checkout" />
+                                class="flex-[2] h-11 text-base font-black shadow-lg !bg-emerald-600 hover:!bg-emerald-700 !border-none !text-white"
+                                :loading="saving" :disabled="paymentMethod === 'cash' && changeAmount < 0"
+                                @click="checkout" />
                         </div>
                     </div>
                 </div>
@@ -419,7 +421,7 @@
         <!-- Printable Receipt (Hidden from screen, visible on print) -->
         <div id="printable-receipt"
             class="print-block bg-white text-black p-4 font-mono text-sm max-w-[300px] mx-auto hidden">
-            <div class="text-center font-bold text-lg mb-2">RESTOKU</div>
+            <div class="text-center font-bold text-lg mb-2">{{ (tenant.name || 'RESTOKU').toUpperCase() }}</div>
             <div class="text-center text-xs mb-4">
                 <div>Receipt: {{ lastOrder?.order_number }}</div>
                 <div>
@@ -488,6 +490,33 @@
                 Thank you for your visit!
             </div>
         </div>
+
+        <!-- Pending Order QR Token Dialog -->
+        <Dialog v-model:visible="showQrTokenDialog" header="Muat Pesanan Self-Order (QR)" modal class="w-[380px]">
+            <div class="space-y-3 pt-2">
+                <label class="text-xs font-bold text-slate-500 uppercase block">Token QR Pelanggan</label>
+                <InputText v-model="qrTokenInput" class="w-full" placeholder="Contoh: PO-ABC123"
+                    @keyup.enter="submitQrToken" autofocus />
+            </div>
+            <template #footer>
+                <Button :label="$t('common.cancel')" severity="secondary" text @click="showQrTokenDialog = false" />
+                <Button label="Muat Pesanan" icon="pi pi-check" :loading="loading"
+                    class="!bg-orange-500 hover:!bg-orange-600 !border-none" @click="submitQrToken" />
+            </template>
+        </Dialog>
+
+        <!-- Item Note Dialog -->
+        <Dialog v-model:visible="showNoteDialog" :header="`Catatan: ${noteTargetItem?.name || ''}`" modal class="w-[380px]">
+            <div class="space-y-3 pt-2">
+                <InputText v-model="noteInput" class="w-full" placeholder="Contoh: Tidak pedas, tanpa bawang"
+                    @keyup.enter="saveItemNote" autofocus />
+            </div>
+            <template #footer>
+                <Button :label="$t('common.cancel')" severity="secondary" text @click="showNoteDialog = false" />
+                <Button :label="$t('common.save')" icon="pi pi-check"
+                    class="!bg-emerald-600 hover:!bg-emerald-700 !border-none" @click="saveItemNote" />
+            </template>
+        </Dialog>
 
         <!-- Quick Add Customer Dialog -->
         <Dialog v-model:visible="showAddCustomer" :header="`${$t('common.add')} ${$t('checkout.customer')}`" modal
@@ -569,6 +598,7 @@ import {
     saveOrderOffline,
     getPendingOrders,
     markOrderSynced,
+    markOrderFailed,
 } from "@/api/db";
 import { v4 as uuidv4 } from "uuid";
 import Button from "primevue/button";
@@ -583,6 +613,9 @@ const toast = useToast();
 const authStore = useAuthStore();
 const tenant = computed(
     () => authStore.user?.relationships?.tenant?.data?.attributes || {},
+);
+const currentTenantId = computed(
+    () => authStore.user?.relationships?.tenant?.data?.id || authStore.user?.tenant_id || null,
 );
 
 const products = ref([]);
@@ -643,10 +676,17 @@ const loading = ref(false);
 const lastOrder = ref(null);
 const newCustomer = ref({ name: "", phone: "" });
 const tableNumber = ref("");
+const pendingOrderToken = ref(null);
+const showQrTokenDialog = ref(false);
+const qrTokenInput = ref("");
+const showNoteDialog = ref(false);
+const noteTargetItem = ref(null);
+const noteInput = ref("");
 
 const currentTime = ref("");
 const currentDate = ref("");
 let timer = null;
+let syncTimer = null;
 
 // Pagination state
 const loadingProducts = ref(false);
@@ -780,6 +820,10 @@ function getAppliedPromotion(item, grossSubtotal) {
                 totalVal = promo.is_multiple ? (promo.discount_value * qty) : promo.discount_value;
             }
 
+            if (promo.max_discount > 0) {
+                totalVal = Math.min(totalVal, Number(promo.max_discount));
+            }
+
             if (promo.is_stackable) {
                 stackableDiscountTotal += totalVal;
                 if (!stackableId) stackableId = promo.id;
@@ -840,14 +884,14 @@ const cartSubtotal = computed(() => {
 const cartServiceCharge = computed(() => {
     return cart.value.reduce((sum, item) => {
         const subtotal = itemPrice(item) * item.qty;
-        return sum + (subtotal * (item.service_charge_rate || 0)) / 100;
+        return sum + Math.floor((subtotal * (item.service_charge_rate || 0)) / 100);
     }, 0);
 });
 
 const cartTax = computed(() => {
     return cart.value.reduce((sum, item) => {
         const subtotal = itemPrice(item) * item.qty;
-        return sum + (subtotal * (item.tax_rate || 0)) / 100;
+        return sum + Math.floor((subtotal * (item.tax_rate || 0)) / 100);
     }, 0);
 });
 
@@ -857,8 +901,8 @@ const cartTotalBeforeRounding = computed(() => {
 
 const cartRounding = computed(() => {
     const total = cartTotalBeforeRounding.value;
-    const remainder = total % 1000;
-    return remainder > 0 ? 1000 - remainder : 0;
+    if (total <= 0) return 0;
+    return Math.round((Math.ceil(total / 1000) * 1000 - total) * 100) / 100;
 });
 
 const cartTotal = computed(() => {
@@ -944,27 +988,29 @@ function decreaseQty(item) {
     }
 }
 
-async function promptPendingOrder() {
-    const token = prompt("Masukkan Token QR Pelanggan (Contoh: PO-ABC123):");
-    if (token) {
-        loadPendingOrder(token);
-    }
+function promptPendingOrder() {
+    qrTokenInput.value = "";
+    showQrTokenDialog.value = true;
 }
+
+async function submitQrToken() {
+    const token = qrTokenInput.value.trim();
+    if (!token) return;
+    showQrTokenDialog.value = false;
+    await loadPendingOrder(token);
+}
+
 async function loadPendingOrder(token) {
     loading.value = true;
     try {
         const response = await orderApi.fetchPending(token);
         const pendingOrder = response.data.data;
 
-        // Clear cart or merge? User said "otomatis memasukan", usually means loading that specific order.
-        // We'll merge to be safe, but with full details from the API.
-
         for (const item of pendingOrder.items) {
-            // Map OrderItem structure to Product structure used in cart
             const cartItem = {
                 ...item,
-                id: item.id,      // API returns 'id' for the product
-                qty: item.qty,    // API returns 'qty'
+                id: item.id,
+                qty: item.qty,
                 notes: item.notes || ""
             };
 
@@ -977,26 +1023,28 @@ async function loadPendingOrder(token) {
             }
         }
 
+        pendingOrderToken.value = token;
+
         if (pendingOrder.table_number) {
             tableNumber.value = pendingOrder.table_number;
         }
 
         if (pendingOrder.customer_name) {
-            // Optional: Set customer name if we have a field for it in POS
+            customerName.value = pendingOrder.customer_name;
         }
 
         toast.add({
             severity: "success",
-            summary: "Order Loaded",
-            detail: `Order from ${pendingOrder.customer_name || "Customer"} loaded.`,
+            summary: "Order Dimuat",
+            detail: `Pesanan dari ${pendingOrder.customer_name || "Pelanggan"} berhasil dimuat.`,
             life: 3000,
         });
     } catch (error) {
         console.error("QR Load Error:", error);
         toast.add({
             severity: "error",
-            summary: "Failed",
-            detail: "Invalid Token or Order already processed",
+            summary: "Gagal",
+            detail: "Token tidak valid atau pesanan sudah diproses.",
             life: 3000,
         });
     } finally {
@@ -1005,10 +1053,17 @@ async function loadPendingOrder(token) {
 }
 
 function editItemNote(item) {
-    const note = prompt("Add Note for " + item.name, item.notes || "");
-    if (note !== null) {
-        item.notes = note;
+    noteTargetItem.value = item;
+    noteInput.value = item.notes || "";
+    showNoteDialog.value = true;
+}
+
+function saveItemNote() {
+    if (noteTargetItem.value) {
+        noteTargetItem.value.notes = noteInput.value.trim();
     }
+    showNoteDialog.value = false;
+    noteTargetItem.value = null;
 }
 
 async function checkout() {
@@ -1027,7 +1082,9 @@ async function checkout() {
 
     const payload = {
         idempotency_key: idempotencyKey.value,
+        pending_order_token: pendingOrderToken.value || null,
         customer_id: selectedCustomer.value?.id || null,
+        customer_name: selectedCustomer.value?.name || customerName.value || null,
         account_id: accountId.value,
         table_number: tableNumber.value,
         order_type: orderType.value,
@@ -1044,7 +1101,7 @@ async function checkout() {
                 notes: item.notes || "",
             };
         }),
-        paid_amount: paidAmount.value,
+        paid_amount: paymentMethod.value === "cash" ? paidAmount.value : cartTotal.value,
         payment_method: paymentMethod.value,
         notes: "",
     };
@@ -1061,11 +1118,21 @@ async function checkout() {
                 life: 3000,
             });
             showPayment.value = false;
+            clearCart();
             showReceipt.value = true;
-            resetPOS();
+            if (customerDisplayChannel) {
+                customerDisplayChannel.postMessage({
+                    type: "payment_success",
+                    data: {
+                        orderNumber: lastOrder.value?.order_number,
+                        total: lastOrder.value?.total_amount,
+                        change: lastOrder.value?.change_amount,
+                    },
+                });
+            }
         } else {
             // Offline Flow
-            await saveOrderOffline(payload);
+            await saveOrderOffline(payload, currentTenantId.value);
             await updatePendingSyncCount();
 
             toast.add({
@@ -1075,7 +1142,7 @@ async function checkout() {
                 life: 5000,
             });
             showPayment.value = false;
-            resetPOS();
+            clearCart();
         }
     } catch (error) {
         console.error("Checkout Error:", error);
@@ -1093,37 +1160,47 @@ async function checkout() {
 }
 
 async function updatePendingSyncCount() {
-    const pending = await getPendingOrders();
+    const pending = await getPendingOrders(currentTenantId.value);
     pendingSyncCount.value = pending.length;
 }
 
 async function syncOfflineOrders() {
     if (!isOnline.value || isSyncing.value) return;
 
-    const pending = await getPendingOrders();
+    const pending = await getPendingOrders(currentTenantId.value);
     if (pending.length === 0) return;
 
     isSyncing.value = true;
+    let failedCount = 0;
 
     for (const order of pending) {
         try {
-            await orderApi.create(order);
-            await markOrderSynced(order.id);
+            const { id: localId, synced, sync_error, tenant_id, created_at, ...orderPayload } = order;
+            await orderApi.create(orderPayload);
+            await markOrderSynced(localId);
         } catch (error) {
             console.error(`Failed to sync order #${order.id}:`, error);
-            if (
-                error.response?.status === 422 ||
-                error.response?.status === 409
-            ) {
-                await markOrderSynced(order.id);
+            const status = error.response?.status;
+            const message = error.response?.data?.message || "Gagal sinkronisasi";
+
+            if (status === 422) {
+                failedCount++;
+                await markOrderFailed(order.id, message);
+                toast.add({
+                    severity: "error",
+                    summary: `Order Offline #${order.id} Ditolak`,
+                    detail: message,
+                    life: 6000,
+                });
             }
+            // Untuk 409/5xx/network error, biarkan tetap synced=0 agar dicoba ulang otomatis
         }
     }
 
     await updatePendingSyncCount();
     isSyncing.value = false;
 
-    if (pendingSyncCount.value === 0) {
+    if (pendingSyncCount.value === 0 && failedCount === 0) {
         toast.add({
             severity: "success",
             summary: "Sync Berhasil",
@@ -1133,14 +1210,19 @@ async function syncOfflineOrders() {
     }
 }
 
-function resetPOS() {
+function clearCart() {
     cart.value = [];
     selectedCustomer.value = null;
     customerName.value = "";
     tableNumber.value = "";
+    pendingOrderToken.value = null;
     paidAmount.value = 0;
     paymentMethod.value = "cash";
     orderType.value = "regular";
+}
+
+function resetPOS() {
+    clearCart();
     showReceipt.value = false;
     lastOrder.value = null;
     if (customerDisplayChannel) {
@@ -1181,7 +1263,7 @@ function printReceipt() {
 
 function sendWhatsApp() {
     if (!lastOrder.value) return;
-    let text = `Terima kasih telah berbelanja di Restoku!\n\n`;
+    let text = `Terima kasih telah berbelanja di ${tenant.value.name || 'Restoku'}!\n\n`;
     text += `No. Pesanan: ${lastOrder.value.order_number}\n`;
     text += `--------------------------------\n`;
     lastOrder.value.items.forEach((item) => {
@@ -1279,7 +1361,7 @@ onMounted(() => {
     window.addEventListener("offline", handleOffline);
 
     // Auto sync check every 30s if online
-    const syncTimer = setInterval(() => {
+    syncTimer = setInterval(() => {
         if (isOnline.value && pendingSyncCount.value > 0) {
             syncOfflineOrders();
         }
@@ -1294,8 +1376,8 @@ onMounted(() => {
     };
 
     // Listen for real-time orders/payments
-    if (echo && authStore.user?.tenant_id) {
-        echo.private(`tenant.${authStore.user.tenant_id}`).listen(
+    if (echo && currentTenantId.value) {
+        echo.private(`tenant.${currentTenantId.value}`).listen(
             "OrderCreated",
             (e) => {
                 toast.add({
@@ -1313,12 +1395,14 @@ onMounted(() => {
 
 onUnmounted(() => {
     if (timer) clearInterval(timer);
+    if (syncTimer) clearInterval(syncTimer);
+    if (searchTimer) clearTimeout(searchTimer);
     window.removeEventListener("online", handleOnline);
     window.removeEventListener("offline", handleOffline);
 
     if (customerDisplayChannel) customerDisplayChannel.close();
-    if (echo && authStore.user?.tenant_id) {
-        echo.leave(`tenant.${authStore.user.tenant_id}`);
+    if (echo && currentTenantId.value) {
+        echo.leave(`tenant.${currentTenantId.value}`);
     }
 });
 </script>

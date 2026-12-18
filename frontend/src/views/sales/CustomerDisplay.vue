@@ -101,15 +101,24 @@
             </div>
           </div>
 
-          <div v-else-if="status === 'paying'" class="space-y-6">
-             <div class="bg-white p-4 rounded-2xl shadow-xl inline-block mb-4">
-                <div class="w-48 h-48 bg-slate-100 flex items-center justify-center text-slate-400 italic">
-                  <i class="pi pi-qrcode text-8xl text-slate-800"></i>
-                </div>
+          <div v-else-if="status === 'active'" class="space-y-4">
+             <div class="w-24 h-24 mx-auto rounded-full bg-primary-500/15 flex items-center justify-center border border-primary-500/30">
+                <i class="pi pi-shopping-bag text-4xl text-primary-400"></i>
              </div>
              <div>
-                <h4 class="text-2xl font-black text-emerald-400">Silakan Bayar</h4>
-                <p class="text-slate-400">Scan QRIS di atas atau berikan uang tunai kepada kasir.</p>
+                <h4 class="text-2xl font-black text-white">Pesanan Sedang Dicatat</h4>
+                <p class="text-slate-400 mt-1">{{ cart.length }} item di keranjang — mohon periksa kembali daftar belanja Anda.</p>
+             </div>
+          </div>
+
+          <div v-else-if="status === 'paying'" class="space-y-6">
+             <div class="w-28 h-28 mx-auto rounded-full bg-emerald-500/15 flex items-center justify-center border border-emerald-500/30">
+                <i class="pi pi-wallet text-5xl text-emerald-400"></i>
+             </div>
+             <div>
+                <h4 class="text-2xl font-black text-emerald-400">Silakan Lakukan Pembayaran</h4>
+                <p class="text-slate-300 text-lg font-bold mt-2">Total: Rp {{ money(total) }}</p>
+                <p class="text-slate-400 text-sm mt-1">Silakan selesaikan pembayaran tunai atau non-tunai bersama kasir.</p>
              </div>
           </div>
 
@@ -164,6 +173,8 @@ const currentTime = ref('');
 const currentDate = ref('');
 
 let channel = null;
+let clockTimer = null;
+let promoTimer = null;
 
 function updateClock() {
   const now = new Date();
@@ -183,8 +194,8 @@ async function fetchPromotions() {
 onMounted(() => {
   updateClock();
   fetchPromotions();
-  setInterval(updateClock, 60000);
-  setInterval(fetchPromotions, 300000); // Refresh every 5 minutes
+  clockTimer = setInterval(updateClock, 60000);
+  promoTimer = setInterval(fetchPromotions, 300000); // Refresh every 5 minutes
 
   channel = new BroadcastChannel('pos_customer_display');
   channel.onmessage = (event) => {
@@ -218,6 +229,8 @@ onMounted(() => {
 });
 
 onUnmounted(() => {
+  if (clockTimer) clearInterval(clockTimer);
+  if (promoTimer) clearInterval(promoTimer);
   if (channel) channel.close();
 });
 </script>

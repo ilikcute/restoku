@@ -118,7 +118,7 @@ class ReportExportService
                 $index + 1,
                 $item->order->order_number,
                 $item->order->created_at->format('d-m-Y H:i'),
-                $item->product->category->name ?? '-',
+                $item->product?->category?->name ?? '-',
                 $item->product_name,
                 (float) $item->price,
                 (float) $item->quantity,
@@ -153,7 +153,7 @@ class ReportExportService
                 $shift->end_time ? $shift->end_time->format('d-m-Y H:i') : 'AKTIF',
                 (float) $shift->starting_cash,
                 (float) $salesTotal,
-                0,
+                (float) ($shift->total_expense ?? 0),
                 (float) ($shift->ending_cash ?? 0),
             ], null, 'A'.$row);
             $row++;

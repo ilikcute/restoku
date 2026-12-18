@@ -3,6 +3,7 @@
 use App\Http\Middleware\SecureHeaders;
 use App\Http\Middleware\ShiftMiddleware;
 use Illuminate\Auth\AuthenticationException;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -70,7 +71,13 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $exceptions->render(function (Throwable $e, $request) {
             if ($request->is('api/*')) {
-                $status = method_exists($e, 'getStatusCode') ? $e->getStatusCode() : ($e->getCode() ?: 500);
+                $status = 500;
+
+                if (method_exists($e, 'getStatusCode')) {
+                    $status = $e->getStatusCode();
+                } elseif (! $e instanceof PDOException && ! $e instanceof QueryException) {
+                    $status = $e->getCode() ?: 500;
+                }
 
                 // Ensure valid HTTP status code
                 if (! is_int($status) || $status < 100 || $status >= 600) {

@@ -66,8 +66,15 @@
         :class="['flex items-center gap-2.5 p-1.5 pr-2.5 transition-colors', layoutTheme.header.userBtn]"
         @click="toggleUserMenu">
         <img
-          :src="authStore.user?.attributes?.avatar_url || `https://ui-avatars.com/api/?name=${authStore.user?.attributes?.name || 'Admin'}&background=f97316&color=fff&size=64`"
-          alt="User" :class="['w-8 h-8 rounded-full border', layoutTheme.header.userAvatarBorder]" />
+          v-if="authStore.user?.attributes?.avatar_url"
+          :src="authStore.user.attributes.avatar_url"
+          alt="User" :class="['w-8 h-8 rounded-full object-cover border shrink-0', layoutTheme.header.userAvatarBorder]" />
+        <div
+          v-else
+          :class="['w-8 h-8 rounded-full bg-orange-500 text-white font-bold text-xs flex items-center justify-center border shrink-0', layoutTheme.header.userAvatarBorder]"
+        >
+          {{ userInitials }}
+        </div>
         <div class="text-left overflow-hidden md:block">
           <p :class="['text-xs truncate leading-tight', layoutTheme.header.userName]">
             {{ authStore.user?.attributes?.name?.split(' ')[0] || 'Admin' }}
@@ -112,6 +119,11 @@ const todayFormatted = computed(() => {
 
 const permissions = computed(() => authStore.user?.attributes?.permissions || []);
 const tenant = computed(() => authStore.user?.relationships?.tenant?.data?.attributes || {});
+const userInitials = computed(() => {
+  const name = (authStore.user?.attributes?.name || 'Admin').trim();
+  const parts = name.split(/\s+/);
+  return (parts[0]?.[0] || 'A').toUpperCase() + (parts[1]?.[0] || '').toUpperCase();
+});
 
 const userMenuItems = computed(() => [
   { label: $t('user_menu.profile'), icon: 'pi pi-user', command: () => router.push('/settings/profile') },

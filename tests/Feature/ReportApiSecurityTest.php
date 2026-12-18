@@ -72,7 +72,7 @@ test('export excel does not expose internal exception details', function () {
             return collect();
         }
 
-        public function getShiftSalesTotals(): Collection
+        public function getShiftSalesTotals(int $tenantId, ?array $shiftIds = null): Collection
         {
             return collect();
         }

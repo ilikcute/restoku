@@ -7,6 +7,7 @@ use App\Models\Customer;
 use App\Models\Order;
 use App\Models\PendingOrder;
 use App\Models\Shift;
+use App\Models\Transaction;
 use App\Services\InventoryService;
 use App\Services\OrderService;
 use App\Services\PrinterService;
@@ -22,7 +23,7 @@ class OrderRepository
         protected OrderService $orderService,
     ) {}
 
-    public function getAllByTenant(int $tenantId, int $perPage = 20, ?string $status = null)
+    public function getAllByTenant(int $tenantId, int $perPage = 20, ?string $status = null, ?string $search = null)
     {
         $query = Order::where('tenant_id', $tenantId)
             ->with(['items.product', 'user']);
@@ -34,7 +35,101 @@ class OrderRepository
             }
         }
 
+        if ($search !== null && trim($search) !== '') {
+            $term = trim($search);
+            $query->where(function ($q) use ($term) {
+                $q->where('order_number', 'like', "%{$term}%")
+                    ->orWhere('customer_name', 'like', "%{$term}%");
+            });
+        }
+
         return $query->latest()->paginate($perPage);
+    }
+
+    public function updateStatus(Order $order, string $newStatus, int $userId): Order
+    {
+        return DB::transaction(function () use ($order, $newStatus, $userId) {
+            $locked = Order::where('id', $order->id)
+                ->with(['items', 'shift'])
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($locked->status === 'cancelled') {
+                throw new \Exception('Order yang sudah dibatalkan tidak dapat diubah statusnya.', 422);
+            }
+
+            $previousStatus = $locked->status;
+            $locked->update(['status' => $newStatus]);
+
+            if ($previousStatus === 'completed' && $newStatus === 'cancelled') {
+                // Kembalikan stok yang belum diretur
+                foreach ($locked->items as $item) {
+                    $remainingQty = max(0, (float) $item->quantity - (float) ($item->return_quantity ?? 0));
+                    if ($remainingQty > 0) {
+                        $this->inventoryService->updateStock(
+                            $locked->tenant_id,
+                            $item->product_id,
+                            $remainingQty,
+                            'in',
+                            $userId,
+                            Order::class,
+                            $locked->id,
+                            "Pembatalan Order: {$locked->order_number}"
+                        );
+                    }
+                }
+
+                // Balik transaksi pemasukan asli (dikurangi yang sudah pernah direfund)
+                $refundAmount = max(0.0, (float) $locked->total_amount - (float) ($locked->total_return ?? 0));
+                if ($refundAmount > 0) {
+                    $originalTx = Transaction::where('tenant_id', $locked->tenant_id)
+                        ->where('reference_type', Order::class)
+                        ->where('reference_id', $locked->id)
+                        ->where('type', 'income')
+                        ->first();
+
+                    if ($originalTx) {
+                        $this->inventoryService->recordTransaction(
+                            $locked->tenant_id,
+                            $originalTx->account_id,
+                            $userId,
+                            'expense',
+                            $refundAmount,
+                            "Pembatalan Order: {$locked->order_number}",
+                            Order::class,
+                            $locked->id,
+                            null,
+                            null,
+                            $locked->shift_id
+                        );
+                    }
+                }
+
+                // Kurangi counter shift jika shift masih terbuka
+                if ($locked->shift && $locked->shift->status === 'open') {
+                    $shift = Shift::where('id', $locked->shift->id)->lockForUpdate()->first();
+                    if ($shift) {
+                        $cashPortion = (float) $locked->cash_amount;
+                        $nonCashPortion = (float) $locked->non_cash_amount;
+                        if ($cashPortion == 0.0 && $nonCashPortion == 0.0) {
+                            if ($locked->payment_method === 'cash') {
+                                $cashPortion = (float) $locked->total_amount;
+                            } else {
+                                $nonCashPortion = (float) $locked->total_amount;
+                            }
+                        }
+
+                        $shift->update([
+                            'total_sales' => max(0, (float) $shift->total_sales - (float) $locked->total_amount),
+                            'cash_sales' => max(0, (float) $shift->cash_sales - $cashPortion),
+                            'non_cash_sales' => max(0, (float) $shift->non_cash_sales - $nonCashPortion),
+                        ]);
+                    }
+                }
+            }
+
+            return $locked->load(['items.product', 'user', 'shift']);
+        });
     }
 
     public function processOrder(int $tenantId, int $userId, Shift $shift, array $validated, string $idempotencyKey)
@@ -90,15 +185,16 @@ class OrderRepository
                     }
                     $cashAmount = $totals['grand_total'];
                 } elseif ($validated['payment_method'] === 'split') {
-                    $cashAmount = (float) ($validated['cash_amount'] ?? 0);
+                    $rawCashAmount = (float) ($validated['cash_amount'] ?? 0);
                     $nonCashAmount = (float) ($validated['non_cash_amount'] ?? 0);
-                    $totalSplit = $cashAmount + $nonCashAmount;
+                    $totalSplit = $rawCashAmount + $nonCashAmount;
 
                     if ($totalSplit < $totals['grand_total']) {
                         throw new \Exception('Total kombinasi split payment (Rp '.number_format($totalSplit, 0, ',', '.').') kurang dari total tagihan (Rp '.number_format($totals['grand_total'], 0, ',', '.').').', 422);
                     }
                     $paidAmount = $totalSplit;
                     $changeAmount = max(0, $paidAmount - $totals['grand_total']);
+                    $cashAmount = max(0, $rawCashAmount - $changeAmount);
                 } else {
                     $paidAmount = $totals['grand_total'];
                     $changeAmount = 0;
@@ -115,7 +211,7 @@ class OrderRepository
                     'order_number' => $orderNumber,
                     'idempotency_key' => $idempotencyKey,
                     'customer_name' => $validated['customer_name'] ?? (
-                        $validated['customer_id']
+                        ! empty($validated['customer_id'])
                             ? Customer::find($validated['customer_id'])?->name
                             : ($validated['order_type'] ?? 'Regular')
                     ),

@@ -47,7 +47,7 @@
             </div>
 
             <!-- Login Button -->
-            <Button type="submit" :label="$t('auth.login_button')" :loading="authStore.loading" class="w-full !bg-emerald-600 hover:!bg-emerald-700 active:!bg-emerald-800 
+            <Button type="submit" :label="$t('auth.login_button')" :loading="authStore.loading" class="w-full !bg-orange-500 hover:!bg-orange-600 active:!bg-orange-700 !border-none
                      text-white font-semibold py-3.5 text-base rounded-2xl shadow-md transition-all" size="large" />
 
             <!-- Error Message -->
@@ -57,26 +57,10 @@
             </div>
           </form>
 
-          <!-- Divider -->
-          <div class="flex items-center gap-4 my-8">
-            <div class="flex-1 h-px bg-slate-200"></div>
-            <span class="text-slate-400 text-sm font-medium px-3">{{ $t('auth.or') }}</span>
-            <div class="flex-1 h-px bg-slate-200"></div>
-          </div>
-
-          <!-- Google Login
-          <Button label="Login dengan Google (Khusus Owner)" severity="secondary" outlined
-            class="w-full rounded-2xl py-3" @click="handleGoogleLogin">
-            <template #icon>
-              <img src="https://www.google.com/images/branding/googleg/1x/googleg_standard_color_24dp.png" alt="Google"
-                class="w-5 h-5">
-            </template>
-</Button> -->
-
           <!-- Register Link -->
-          <div class="text-center mt-8 text-slate-600 text-sm">
+          <div class="text-center mt-8 pt-6 border-t border-slate-100 text-slate-600 text-sm">
             {{ $t('auth.no_account') }}
-            <router-link to="/register" class="text-emerald-600 font-semibold hover:underline">
+            <router-link to="/register" class="text-orange-600 font-semibold hover:underline">
               {{ $t('auth.register_here') }}
             </router-link>
           </div>
@@ -123,9 +107,4 @@ const handleLogin = async () => {
     console.error('Login error:', err);
   }
 };
-
-// const handleGoogleLogin = () => {
-//   // TODO: Implement Google OAuth later
-//   console.log('Google Login clicked');
-// };
 </script>

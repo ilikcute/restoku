@@ -207,7 +207,6 @@ import AppDataTable from "@/components/AppDataTable.vue";
 import AppPage from "@/components/layout/AppPage.vue";
 import ReportFilterBar from "@/components/report/ReportFilterBar.vue";
 import EmptyState from "@/components/ui/EmptyState.vue";
-import StatusBadge from "@/components/StatusBadge.vue";
 import Card from "primevue/card";
 import Button from "primevue/button";
 import Column from "primevue/column";

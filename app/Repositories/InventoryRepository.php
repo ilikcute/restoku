@@ -10,7 +10,6 @@ use App\Models\Purchase;
 use App\Models\Stock;
 use App\Models\StockAdjustment;
 use App\Models\StockMovement;
-use App\Models\Transaction;
 use App\Services\InventoryService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -65,21 +64,34 @@ class InventoryRepository
 
         $products = $query->orderBy('name')->get();
 
-        return $products->map(function ($product) use ($tenantId, $startDate, $endDate) {
-            // 1. Initial Balance
-            $initialMovement = StockMovement::where('tenant_id', $tenantId)
-                ->where('product_id', $product->id)
-                ->where('created_at', '<', $startDate.' 00:00:00')
-                ->latest()
-                ->first();
+        if ($products->isEmpty()) {
+            return collect();
+        }
 
-            $initialBalance = $initialMovement ? $initialMovement->new_stock : 0;
+        $productIds = $products->pluck('id')->all();
 
-            // 2. Period Movements
-            $movements = StockMovement::where('tenant_id', $tenantId)
-                ->where('product_id', $product->id)
-                ->whereBetween('created_at', [$startDate.' 00:00:00', $endDate.' 23:59:59'])
-                ->get();
+        // 1. Bulk Initial Balance (latest movement strictly before start_date per product)
+        $latestPreIds = StockMovement::where('tenant_id', $tenantId)
+            ->whereIn('product_id', $productIds)
+            ->where('created_at', '<', $startDate.' 00:00:00')
+            ->selectRaw('MAX(id) as max_id')
+            ->groupBy('product_id')
+            ->pluck('max_id');
+
+        $initialByProduct = $latestPreIds->isNotEmpty()
+            ? StockMovement::whereIn('id', $latestPreIds)->pluck('new_stock', 'product_id')
+            : collect();
+
+        // 2. Bulk Period Movements
+        $periodMovements = StockMovement::where('tenant_id', $tenantId)
+            ->whereIn('product_id', $productIds)
+            ->whereBetween('created_at', [$startDate.' 00:00:00', $endDate.' 23:59:59'])
+            ->get()
+            ->groupBy('product_id');
+
+        return $products->map(function ($product) use ($initialByProduct, $periodMovements) {
+            $initialBalance = (float) ($initialByProduct->get($product->id) ?? 0);
+            $movements = $periodMovements->get($product->id, collect());
 
             $summary = [
                 'purchase' => 0,
@@ -92,7 +104,7 @@ class InventoryRepository
 
             foreach ($movements as $m) {
                 if ($m->type === 'initial') {
-                    // Initial stock is part of initial_balance, not adjustment
+                    $initialBalance += (float) $m->quantity;
                 } elseif ($m->reference_type === Purchase::class) {
                     if ($m->type === 'in') {
                         $summary['purchase'] += $m->quantity;
@@ -151,10 +163,13 @@ class InventoryRepository
         return DB::transaction(function () use ($validated, $tenantId, $userId) {
             // 1. Find or Create Adjustment
             if (isset($validated['id'])) {
-                $adjustment = StockAdjustment::where('tenant_id', $tenantId)->findOrFail($validated['id']);
+                $adjustment = StockAdjustment::where('tenant_id', $tenantId)
+                    ->where('id', $validated['id'])
+                    ->lockForUpdate()
+                    ->firstOrFail();
 
                 if ($adjustment->status === 'A') {
-                    throw new \Exception('Cannot update finalized adjustment');
+                    throw new \Exception('Cannot update finalized adjustment', 422);
                 }
 
                 $adjustment->update([
@@ -231,7 +246,7 @@ class InventoryRepository
         });
     }
 
-    private function recordLossTransaction(int $tenantId, int $userId, float $amount, StockAdjustment $adjustment)
+    private function recordLossTransaction(int $tenantId, int $userId, float $amount, StockAdjustment $adjustment): void
     {
         $category = ExpenseCategory::firstOrCreate(
             ['tenant_id' => $tenantId, 'name' => 'Inventory Loss'],
@@ -241,18 +256,17 @@ class InventoryRepository
         $account = Account::where('tenant_id', $tenantId)->where('is_active', true)->first();
 
         if ($account) {
-            Transaction::create([
-                'tenant_id' => $tenantId,
-                'user_id' => $userId,
-                'account_id' => $account->id,
-                'transaction_number' => 'TRX-'.strtoupper(uniqid()),
-                'type' => 'expense',
-                'amount' => $amount,
-                'transaction_date' => now(),
-                'description' => 'Inventory Loss from Opname #'.$adjustment->adjustment_number,
-                'reference_type' => get_class($adjustment),
-                'reference_id' => $adjustment->id,
-            ]);
+            $this->inventoryService->recordTransaction(
+                $tenantId,
+                $account->id,
+                $userId,
+                'expense',
+                $amount,
+                'Inventory Loss from Opname #'.$adjustment->adjustment_number,
+                get_class($adjustment),
+                $adjustment->id,
+                $category->id
+            );
         }
     }
 

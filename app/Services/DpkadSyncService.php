@@ -15,13 +15,16 @@ class DpkadSyncService
      * @param  array<int>  $orderIds
      * @return array<string, int>
      */
-    public function syncOrders(array $orderIds, bool $force = false): array
+    public function syncOrders(array $orderIds, bool $force = false, ?int $tenantId = null): array
     {
         // Pastikan database dpkad siap
         $this->ensureDpkadTablesExist();
 
         /** @var Collection<int, Order> $orders */
-        $orders = Order::with('items')->whereIn('id', $orderIds)->get();
+        $orders = Order::with('items')
+            ->whereIn('id', $orderIds)
+            ->when($tenantId !== null, fn ($q) => $q->where('tenant_id', $tenantId))
+            ->get();
         $syncedCount = 0;
 
         foreach ($orders as $order) {
@@ -148,7 +151,7 @@ class DpkadSyncService
                 $table->unsignedBigInteger('order_id');
                 $table->string('product_name');
                 $table->decimal('price', 15, 2);
-                $table->integer('quantity');
+                $table->decimal('quantity', 15, 2);
                 $table->decimal('subtotal', 15, 2);
                 $table->timestamps();
 

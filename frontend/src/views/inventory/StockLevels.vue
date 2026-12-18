@@ -217,7 +217,6 @@
 import { computed, ref, onMounted, watch } from "vue";
 import EmptyState from "@/components/ui/EmptyState.vue";
 import AppDataTable from "@/components/AppDataTable.vue";
-import StatusBadge from "@/components/StatusBadge.vue";
 import { useI18n } from "vue-i18n";
 import { inventoryApi } from "@/api/inventory";
 import { categoryApi } from "@/api/master";

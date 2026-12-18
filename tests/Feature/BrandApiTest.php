@@ -12,7 +12,10 @@ beforeEach(function () {
     $this->tenant = Tenant::factory()->create();
     $this->user = User::factory()->admin()->create(['tenant_id' => $this->tenant->id]);
     Permission::findOrCreate('view-categories');
-    $this->user->givePermissionTo('view-categories');
+    Permission::findOrCreate('create-categories');
+    Permission::findOrCreate('edit-categories');
+    Permission::findOrCreate('delete-categories');
+    $this->user->givePermissionTo(['view-categories', 'create-categories', 'edit-categories', 'delete-categories']);
 });
 
 test('admin can list brands', function () {

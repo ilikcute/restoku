@@ -31,7 +31,7 @@ class DpkadReconciliationService
         $orderIds = $restokuOrders->pluck('id')->all();
         $orderNumbers = $restokuOrders->pluck('order_number')->all();
 
-        $dpkadOrders = $this->getDpkadOrders($startDateTime, $endDateTime, $orderIds, $orderNumbers);
+        $dpkadOrders = $this->getDpkadOrders($tenantId, $startDateTime, $endDateTime, $orderIds, $orderNumbers);
         $dpkadOrderIds = $dpkadOrders->pluck('id')->all();
 
         $dpkadItemsGrouped = $this->getDpkadItemsGrouped($dpkadOrderIds);
@@ -70,9 +70,9 @@ class DpkadReconciliationService
      * @param  array<int, int>  $orderIds
      * @param  array<int, string>  $orderNumbers
      */
-    protected function getDpkadOrders(string $startDateTime, string $endDateTime, array $orderIds, array $orderNumbers): Collection
+    protected function getDpkadOrders(int $tenantId, string $startDateTime, string $endDateTime, array $orderIds, array $orderNumbers): Collection
     {
-        return DB::connection('dpkad')->table('orders')
+        $rows = DB::connection('dpkad')->table('orders')
             ->where(function ($q) use ($startDateTime, $endDateTime, $orderIds, $orderNumbers) {
                 $q->whereBetween('created_at', [$startDateTime, $endDateTime]);
                 if (! empty($orderIds)) {
@@ -83,6 +83,43 @@ class DpkadReconciliationService
                 }
             })
             ->get();
+
+        if ($rows->isEmpty()) {
+            return $rows;
+        }
+
+        // Exclude orders that belong to other tenants in the primary database
+        $externalIds = $rows->pluck('external_order_id')->filter()->unique()->values()->all();
+        $otherTenantExternalIds = ! empty($externalIds)
+            ? Order::withTrashed()
+                ->whereIn('id', $externalIds)
+                ->where('tenant_id', '!=', $tenantId)
+                ->pluck('id')
+                ->flip()
+            : collect();
+
+        $numbersWithoutExtId = $rows
+            ->filter(fn ($row) => empty($row->external_order_id))
+            ->pluck('order_number')
+            ->filter()
+            ->unique()
+            ->values()
+            ->all();
+        $otherTenantOrderNumbers = ! empty($numbersWithoutExtId)
+            ? Order::withTrashed()
+                ->whereIn('order_number', $numbersWithoutExtId)
+                ->where('tenant_id', '!=', $tenantId)
+                ->pluck('order_number')
+                ->flip()
+            : collect();
+
+        return $rows->reject(function ($row) use ($otherTenantExternalIds, $otherTenantOrderNumbers) {
+            if (! empty($row->external_order_id) && $otherTenantExternalIds->has($row->external_order_id)) {
+                return true;
+            }
+
+            return empty($row->external_order_id) && $otherTenantOrderNumbers->has($row->order_number);
+        })->values();
     }
 
     /**
@@ -137,7 +174,7 @@ class DpkadReconciliationService
                     'service_charge' => (float) $order->service_charge,
                     'total_amount' => (float) $order->total_amount,
                     'items_count' => $order->items->count(),
-                    'items_qty' => (int) $order->items->sum('quantity'),
+                    'items_qty' => round((float) $order->items->sum('quantity'), 2),
                     'items_subtotal' => (float) $order->items->sum('subtotal'),
                 ],
                 'dpkad' => null,
@@ -147,7 +184,7 @@ class DpkadReconciliationService
                     'service_charge' => (float) $order->service_charge,
                     'total_amount' => (float) $order->total_amount,
                     'items_count' => $order->items->count(),
-                    'items_qty' => (int) $order->items->sum('quantity'),
+                    'items_qty' => round((float) $order->items->sum('quantity'), 2),
                     'items_subtotal' => (float) $order->items->sum('subtotal'),
                 ],
                 'status' => 'NOT_IN_DPKAD',
@@ -164,7 +201,7 @@ class DpkadReconciliationService
                 $dpkadService = (float) $dpkadOrder->service_charge;
                 $dpkadTotal = (float) $dpkadOrder->total_amount;
                 $dpkadItemsCount = $items->count();
-                $dpkadItemsQty = (int) $items->sum('quantity');
+                $dpkadItemsQty = round((float) $items->sum('quantity'), 2);
                 $dpkadItemsSubtotal = (float) $items->sum('subtotal');
 
                 $diffSubtotal = round($orderRow['restoku']['subtotal'] - $dpkadSubtotal, 2);
@@ -172,7 +209,7 @@ class DpkadReconciliationService
                 $diffService = round($orderRow['restoku']['service_charge'] - $dpkadService, 2);
                 $diffTotal = round($orderRow['restoku']['total_amount'] - $dpkadTotal, 2);
                 $diffItemsCount = $orderRow['restoku']['items_count'] - $dpkadItemsCount;
-                $diffItemsQty = $orderRow['restoku']['items_qty'] - $dpkadItemsQty;
+                $diffItemsQty = round($orderRow['restoku']['items_qty'] - $dpkadItemsQty, 2);
                 $diffItemsSubtotal = round($orderRow['restoku']['items_subtotal'] - $dpkadItemsSubtotal, 2);
 
                 $orderRow['dpkad'] = [
@@ -202,7 +239,7 @@ class DpkadReconciliationService
                     abs($diffTax) < 0.01 &&
                     abs($diffService) < 0.01 &&
                     $diffItemsCount === 0 &&
-                    $diffItemsQty === 0
+                    abs($diffItemsQty) < 0.01
                 );
 
                 if ($isMatch) {
@@ -235,7 +272,7 @@ class DpkadReconciliationService
             $dpkadService = (float) $dOrder->service_charge;
             $dpkadTotal = (float) $dOrder->total_amount;
             $dpkadItemsCount = $items->count();
-            $dpkadItemsQty = (int) $items->sum('quantity');
+            $dpkadItemsQty = round((float) $items->sum('quantity'), 2);
             $dpkadItemsSubtotal = (float) $items->sum('subtotal');
 
             $comparisonList[] = [
@@ -312,8 +349,8 @@ class DpkadReconciliationService
         $restokuTotalItemsCount = (int) $restokuOrders->sum(fn ($o) => $o->items->count());
         $dpkadTotalItemsCount = (int) $dpkadItemsGrouped->flatten(1)->count();
 
-        $restokuTotalItemsQty = (int) $restokuOrders->sum(fn ($o) => $o->items->sum('quantity'));
-        $dpkadTotalItemsQty = (int) $dpkadItemsGrouped->flatten(1)->sum('quantity');
+        $restokuTotalItemsQty = round((float) $restokuOrders->sum(fn ($o) => $o->items->sum('quantity')), 2);
+        $dpkadTotalItemsQty = round((float) $dpkadItemsGrouped->flatten(1)->sum('quantity'), 2);
 
         $restokuTotalItemsSubtotal = (float) $restokuOrders->sum(fn ($o) => $o->items->sum('subtotal'));
         $dpkadTotalItemsSubtotal = (float) $dpkadItemsGrouped->flatten(1)->sum('subtotal');
@@ -355,7 +392,7 @@ class DpkadReconciliationService
                 'diff_count' => $restokuTotalItemsCount - $dpkadTotalItemsCount,
                 'restoku_qty' => $restokuTotalItemsQty,
                 'dpkad_qty' => $dpkadTotalItemsQty,
-                'diff_qty' => $restokuTotalItemsQty - $dpkadTotalItemsQty,
+                'diff_qty' => round($restokuTotalItemsQty - $dpkadTotalItemsQty, 2),
                 'restoku_subtotal' => $restokuTotalItemsSubtotal,
                 'dpkad_subtotal' => $dpkadTotalItemsSubtotal,
                 'diff_subtotal' => round($restokuTotalItemsSubtotal - $dpkadTotalItemsSubtotal, 2),
@@ -369,8 +406,8 @@ class DpkadReconciliationService
      * @param  array<int>  $orderIds
      * @return array<string, mixed>
      */
-    public function syncOrders(array $orderIds): array
+    public function syncOrders(array $orderIds, ?int $tenantId = null): array
     {
-        return $this->dpkadSyncService->syncOrders($orderIds, true);
+        return $this->dpkadSyncService->syncOrders($orderIds, true, $tenantId);
     }
 }

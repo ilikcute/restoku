@@ -365,7 +365,7 @@
                         <Button
                             label="Simpan Printer Dapur"
                             icon="pi pi-check"
-                            class="!rounded-xl !px-8 h-11 font-bold !bg-orange-500 !border-none shadow-sm shadow-orange-100"
+                            class="!rounded-xl !px-8 h-11 font-bold !bg-emerald-600 hover:!bg-emerald-700 !border-none shadow-sm shadow-emerald-100"
                             :loading="savingKitchen"
                             @click="saveKitchen"
                         />

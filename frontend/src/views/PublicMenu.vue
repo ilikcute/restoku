@@ -1,5 +1,6 @@
 <template>
   <div class="min-h-screen bg-slate-50 flex flex-col max-w-md mx-auto shadow-xl">
+    <Toast />
     <!-- Header -->
     <header class="bg-primary-600 text-white p-4 sticky top-0 z-10 shadow-md">
       <div class="flex justify-between items-center">
@@ -10,8 +11,17 @@
       </div>
     </header>
 
+    <!-- Missing tenant_id Error State -->
+    <div v-if="menuError" class="flex-1 flex flex-col items-center justify-center p-8 text-center space-y-3">
+      <div class="w-16 h-16 rounded-2xl bg-rose-50 text-rose-500 flex items-center justify-center">
+        <i class="pi pi-exclamation-triangle text-3xl"></i>
+      </div>
+      <h2 class="text-lg font-bold text-slate-800">Menu Tidak Dapat Dimuat</h2>
+      <p class="text-sm text-slate-500">{{ menuError }}</p>
+    </div>
+
     <!-- Main Content -->
-    <div class="flex-1 overflow-y-auto p-4 space-y-6">
+    <div v-else class="flex-1 overflow-y-auto p-4 space-y-6">
       <!-- Search & Category -->
       <div class="space-y-3">
         <InputText v-model="search" class="w-full" placeholder="Cari menu favoritmu..." />
@@ -139,11 +149,14 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue';
 import { publicApi } from '@/api/public';
+import { useToast } from 'primevue/usetoast';
+import Toast from 'primevue/toast';
 import Button from 'primevue/button';
 import InputText from 'primevue/inputtext';
 import Dialog from 'primevue/dialog';
 import { money } from '@/utils/formatters';
 
+const toast = useToast();
 const products = ref([]);
 const categories = ref(['Semua']);
 const selectedCategory = ref('Semua');
@@ -156,45 +169,35 @@ const orderToken = ref('');
 const customerName = ref('');
 const tableNumber = ref('');
 const tenantId = ref(null);
+const menuError = ref('');
 
 onMounted(() => {
   // Get tenant_id and table number from URL query (?tenant_id=2&table=5)
   const urlParams = new URLSearchParams(window.location.search);
-  tenantId.value = urlParams.get('tenant_id') || '1'; // Default to 1 based on DB data
+  const rawTenant = urlParams.get('tenant_id');
   tableNumber.value = urlParams.get('table') || '';
+
+  if (!rawTenant || !/^\d+$/.test(rawTenant)) {
+    menuError.value = 'Tautan menu tidak valid (ID restoran tidak ditemukan). Silakan pindai ulang kode QR di meja Anda.';
+    return;
+  }
+
+  tenantId.value = rawTenant;
   loadMenu();
 });
 
 async function loadMenu() {
+  menuError.value = '';
   try {
     const response = await publicApi.getMenu({ tenant_id: tenantId.value });
-    // Handle nested data: { data: { data: [] } } from Resource Collection
     const resultData = response.data.data;
-    products.value = Array.isArray(resultData) ? resultData : (resultData.data || []);
-    
+    products.value = Array.isArray(resultData) ? resultData : (resultData?.data || []);
+
     const cats = [...new Set(products.value.map(p => p.category?.name))].filter(Boolean);
     categories.value = ['Semua', ...cats];
   } catch (error) {
     console.error('Failed to load menu via publicApi', error);
-    if (error.response) {
-      console.error('Response data:', error.response.data);
-      console.error('Response status:', error.response.status);
-    }
-    
-    // Fallback: try native fetch
-    try {
-      console.log('Attempting fallback fetch...');
-      const apiUrl = (import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000/api/v1') + '/catalog';
-      const response = await fetch(apiUrl);
-      const result = await response.json();
-      if (result.status === 'success') {
-        products.value = result.data;
-        const cats = [...new Set(products.value.map(p => p.category?.name))].filter(Boolean);
-        categories.value = ['Semua', ...cats];
-      }
-    } catch (fetchError) {
-      console.error('Fallback fetch also failed', fetchError);
-    }
+    menuError.value = error?.response?.data?.message || 'Gagal memuat daftar menu. Silakan coba beberapa saat lagi.';
   }
 }
 
@@ -214,14 +217,14 @@ const cartSubtotal = computed(() => {
 const cartServiceCharge = computed(() => {
   return cart.value.reduce((sum, item) => {
     const subtotal = item.price * item.qty;
-    return sum + (subtotal * (item.service_charge_rate || 0) / 100);
+    return sum + Math.floor(subtotal * (item.service_charge_rate || 0) / 100);
   }, 0);
 });
 
 const cartTax = computed(() => {
   return cart.value.reduce((sum, item) => {
     const subtotal = item.price * item.qty;
-    return sum + (subtotal * (item.tax_rate || 0) / 100);
+    return sum + Math.floor(subtotal * (item.tax_rate || 0) / 100);
   }, 0);
 });
 
@@ -231,8 +234,8 @@ const cartTotalBeforeRounding = computed(() => {
 
 const cartRounding = computed(() => {
   const total = cartTotalBeforeRounding.value;
-  const remainder = total % 1000;
-  return remainder > 0 ? 1000 - remainder : 0;
+  if (total <= 0) return 0;
+  return Math.round((Math.ceil(total / 1000) * 1000 - total) * 100) / 100;
 });
 
 const cartTotal = computed(() => {
@@ -264,16 +267,20 @@ function updateQty(item, delta) {
 }
 
 async function submitOrder() {
-  if (!customerName.value) {
-    alert('Masukkan namamu dulu ya!');
+  if (!tenantId.value) {
+    toast.add({ severity: 'error', summary: 'Tidak Valid', detail: 'ID restoran tidak ditemukan.', life: 3000 });
     return;
   }
-  
+  if (!customerName.value.trim()) {
+    toast.add({ severity: 'warn', summary: 'Nama Wajib Diisi', detail: 'Masukkan namamu dulu ya!', life: 3000 });
+    return;
+  }
+
   saving.value = true;
   try {
     const payload = {
       tenant_id: tenantId.value,
-      customer_name: customerName.value,
+      customer_name: customerName.value.trim(),
       table_number: tableNumber.value,
       items: cart.value.map(i => ({
         product_id: i.id,
@@ -281,13 +288,18 @@ async function submitOrder() {
         notes: i.notes
       }))
     };
-    
+
     const response = await publicApi.createOrder(payload);
     orderToken.value = response.data.data.token;
     showCart.value = false;
     showQR.value = true;
   } catch (error) {
-    alert('Gagal mengirim pesanan. Coba lagi.');
+    toast.add({
+      severity: 'error',
+      summary: 'Gagal Mengirim Pesanan',
+      detail: error?.response?.data?.message || 'Gagal mengirim pesanan. Silakan coba lagi.',
+      life: 4000
+    });
   } finally {
     saving.value = false;
   }

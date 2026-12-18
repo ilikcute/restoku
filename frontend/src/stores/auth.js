@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia';
 import api from '@/api/axios';
+import { clearLocalCache } from '@/api/db';
 
 export const useAuthStore = defineStore('auth', {
     state: () => ({
@@ -66,17 +67,26 @@ export const useAuthStore = defineStore('auth', {
 
         async logout(skipApi = false) {
             const currentToken = this.token;
-            
+
             // Bersihkan state dan storage terlebih dahulu untuk menghentikan loop
             this.user = null;
             this.token = null;
             sessionStorage.removeItem('auth_token');
             localStorage.removeItem('auth_token');
 
+            try {
+                await clearLocalCache();
+            } catch (err) {
+                console.error('Clear IndexedDB cache error:', err);
+            }
+
             // Hanya panggil API logout jika token ada dan tidak diminta skip (misal karena 401)
+            // Kirim Bearer token secara eksplisit karena storage sudah dibersihkan di atas
             if (!skipApi && currentToken) {
                 try {
-                    await api.post('/auth/logout');
+                    await api.post('/auth/logout', {}, {
+                        headers: { Authorization: `Bearer ${currentToken}` }
+                    });
                 } catch (err) {
                     console.error('Logout API error:', err);
                 }

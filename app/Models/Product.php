@@ -80,6 +80,18 @@ class Product extends Model
         return $this->hasMany(StockMovement::class);
     }
 
+    public static function nextNumericCode(int $tenantId): string
+    {
+        $maxNumeric = static::withTrashed()
+            ->where('tenant_id', $tenantId)
+            ->pluck('code')
+            ->filter(fn ($code) => is_string($code) && ctype_digit($code))
+            ->map(fn ($code) => (int) $code)
+            ->max();
+
+        return $maxNumeric ? (string) ($maxNumeric + 1) : '10000001';
+    }
+
     protected static function booted()
     {
         static::creating(function ($product) {
@@ -88,15 +100,7 @@ class Product extends Model
             }
 
             if (empty($product->code)) {
-                $lastProduct = static::where('tenant_id', $product->tenant_id)
-                    ->orderBy('code', 'desc')
-                    ->first();
-
-                if (! $lastProduct || ! is_numeric($lastProduct->code)) {
-                    $product->code = '10000001';
-                } else {
-                    $product->code = (int) $lastProduct->code + 1;
-                }
+                $product->code = static::nextNumericCode((int) $product->tenant_id);
             }
         });
     }

@@ -51,9 +51,9 @@ class ShiftRepository
 
             if ($existingShift) {
                 if (! $existingShift->start_time->isToday()) {
-                    throw new \Exception('Anda memiliki shift aktif dari hari sebelumnya yang belum ditutup. Harap tutup shift tersebut terlebih dahulu sebelum membuka shift baru.');
+                    throw new \Exception('Anda memiliki shift aktif dari hari sebelumnya yang belum ditutup. Harap tutup shift tersebut terlebih dahulu sebelum membuka shift baru.', 422);
                 }
-                throw new \Exception('Anda masih memiliki Shift yang terbuka.');
+                throw new \Exception('Anda masih memiliki Shift yang terbuka.', 422);
             }
 
             return Shift::create([
@@ -72,15 +72,36 @@ class ShiftRepository
             $shift = Shift::where('tenant_id', $tenantId)
                 ->where('user_id', $userId)
                 ->where('status', 'open')
+                ->lockForUpdate()
                 ->firstOrFail();
 
-            // 1. Calculate Sales
-            $cashSales = $shift->orders()->where('payment_method', 'cash')->sum('total_amount');
-            $nonCashSales = $shift->orders()->where('payment_method', '!=', 'cash')->sum('total_amount');
+            // 1. Calculate Sales from completed orders (respecting split payment cash/non-cash portions)
+            $salesAgg = $shift->orders()
+                ->where('status', 'completed')
+                ->selectRaw("
+                    COALESCE(SUM(CASE
+                        WHEN (COALESCE(cash_amount, 0) + COALESCE(non_cash_amount, 0)) > 0 THEN COALESCE(cash_amount, 0)
+                        WHEN payment_method = 'cash' THEN COALESCE(total_amount, 0)
+                        ELSE 0
+                    END), 0) as cash_sales,
+                    COALESCE(SUM(CASE
+                        WHEN (COALESCE(cash_amount, 0) + COALESCE(non_cash_amount, 0)) > 0 THEN COALESCE(non_cash_amount, 0)
+                        WHEN payment_method != 'cash' THEN COALESCE(total_amount, 0)
+                        ELSE 0
+                    END), 0) as non_cash_sales,
+                    COALESCE(SUM(total_return), 0) as total_return,
+                    COALESCE(SUM(CASE WHEN payment_method IN ('cash', 'split') THEN total_return ELSE 0 END), 0) as cash_return,
+                    COALESCE(SUM(tax_amount), 0) as total_tax,
+                    COALESCE(SUM(service_charge), 0) as total_service
+                ")
+                ->first();
+
+            $cashSales = (float) ($salesAgg->cash_sales ?? 0);
+            $nonCashSales = (float) ($salesAgg->non_cash_sales ?? 0);
             $totalSales = $cashSales + $nonCashSales;
 
             // 2. Calculate Manual Financial Transactions (Income/Expense)
-            $totalIncome = Transaction::where('shift_id', $shift->id)
+            $totalIncome = (float) Transaction::where('shift_id', $shift->id)
                 ->where('type', 'income')
                 ->where(function ($q) {
                     $q->whereNull('reference_type')
@@ -88,7 +109,7 @@ class ShiftRepository
                 })
                 ->sum('amount');
 
-            $totalExpense = Transaction::where('shift_id', $shift->id)
+            $totalExpense = (float) Transaction::where('shift_id', $shift->id)
                 ->where('type', 'expense')
                 ->where(function ($q) {
                     $q->whereNull('reference_type')
@@ -96,16 +117,22 @@ class ShiftRepository
                 })
                 ->sum('amount');
 
-            // 3. Calculate Returns, Tax, and Service from Orders
-            $refundTransactions = Transaction::where('shift_id', $shift->id)
+            // 3. Calculate Returns, Tax, and Service from completed Orders (exclude reversals of orders cancelled in this same shift)
+            $cancelledShiftOrderIds = $shift->orders()->where('status', 'cancelled')->pluck('id');
+            $refundTransactions = (float) Transaction::where('shift_id', $shift->id)
                 ->where('type', 'expense')
                 ->where('reference_type', 'App\Models\Order')
+                ->when(
+                    $cancelledShiftOrderIds->isNotEmpty(),
+                    fn ($q) => $q->whereNotIn('reference_id', $cancelledShiftOrderIds)
+                )
                 ->sum('amount');
-            $orderReturns = $shift->orders()->sum('total_return');
-            $cashReturns = max((float) $refundTransactions, (float) $shift->orders()->where('payment_method', 'cash')->sum('total_return'));
-            $totalReturn = max((float) $refundTransactions, (float) $orderReturns);
-            $totalTax = $shift->orders()->sum('tax_amount');
-            $totalService = $shift->orders()->sum('service_charge');
+
+            $orderReturns = (float) ($salesAgg->total_return ?? 0);
+            $cashReturns = max($refundTransactions, (float) ($salesAgg->cash_return ?? 0));
+            $totalReturn = max($refundTransactions, $orderReturns);
+            $totalTax = (float) ($salesAgg->total_tax ?? 0);
+            $totalService = (float) ($salesAgg->total_service ?? 0);
 
             // 4. Calculate Expected Cash
             $totalExpected = $shift->starting_cash + $cashSales - $cashReturns + $totalIncome - $totalExpense;

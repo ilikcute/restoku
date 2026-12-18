@@ -167,7 +167,6 @@
 <script setup>
 import { ref, computed, onMounted, reactive } from 'vue';
 import AppDataTable from '@/components/AppDataTable.vue';
-import StatusBadge from '@/components/StatusBadge.vue';
 import EmptyState from '@/components/ui/EmptyState.vue';
 import { useI18n } from 'vue-i18n';
 import { useToast } from 'primevue/usetoast';

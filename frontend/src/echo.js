@@ -1,5 +1,6 @@
 import Echo from 'laravel-echo';
 import Pusher from 'pusher-js';
+import api from '@/api/axios';
 
 window.Pusher = Pusher;
 
@@ -18,10 +19,19 @@ try {
             wssPort: import.meta.env.VITE_REVERB_PORT ?? 443,
             forceTLS: (import.meta.env.VITE_REVERB_SCHEME ?? 'https') === 'https',
             enabledTransports: ['ws', 'wss'],
+            authorizer: (channel) => ({
+                authorize: (socketId, callback) => {
+                    api.post('/broadcasting/auth', {
+                        socket_id: socketId,
+                        channel_name: channel.name,
+                    }, {
+                        baseURL: window.location.origin,
+                    })
+                        .then((response) => callback(null, response.data))
+                        .catch((error) => callback(error));
+                },
+            }),
         });
-        console.log('Laravel Echo initialized successfully');
-    } else {
-        console.warn('Laravel Echo skipped: Missing VITE_REVERB variables');
     }
 } catch (error) {
     console.error('Failed to initialize Laravel Echo', error);

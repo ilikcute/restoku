@@ -11,9 +11,10 @@ uses(RefreshDatabase::class);
 
 beforeEach(function () {
     Permission::findOrCreate('view-closings');
+    Permission::findOrCreate('manage-daily-closings');
     $this->tenant = Tenant::factory()->create();
     $this->user = User::factory()->admin()->create(['tenant_id' => $this->tenant->id]);
-    $this->user->givePermissionTo('view-closings');
+    $this->user->givePermissionTo(['view-closings', 'manage-daily-closings']);
 });
 
 test('cannot view daily closing belonging to another tenant', function () {
@@ -58,7 +59,7 @@ test('cannot process daily closing while tenant has an open shift', function () 
             'closing_date' => now()->toDateString(),
         ]);
 
-    $response->assertStatus(500)
+    $response->assertStatus(422)
         ->assertJsonPath('status', 'error');
 
     expect($response->json('message'))->toContain('Shift');

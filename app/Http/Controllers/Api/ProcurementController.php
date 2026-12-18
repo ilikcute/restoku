@@ -21,7 +21,7 @@ class ProcurementController extends BaseApiController
     {
         $recommendations = $this->procurementRepository->getRecommendations(
             $request->user()->tenant_id,
-            max(1, $request->get('days', 30))
+            max(1, $request->integer('days', 30))
         );
 
         return $this->successResponse($recommendations);

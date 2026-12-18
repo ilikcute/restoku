@@ -319,47 +319,91 @@ class PrinterService
         }
     }
 
-    public function testWindowsPrinterAccess(Tenant $tenant): array
+    public static function validatePrinterAddress(string $connectionType, string $address): ?string
     {
-        $settings = $this->resolvePrinterSettings($tenant);
+        $address = trim($address);
 
-        if ($settings['connection_type'] !== 'windows') {
-            return [
-                'ok' => true,
-                'message' => 'Bukan printer Windows share.',
-                'target' => $settings['address'],
-            ];
+        if ($address === '') {
+            return 'Alamat printer wajib diisi.';
         }
 
-        $target = $this->resolveWindowsPrinterTarget($settings['address']);
-
-        $testFile = storage_path('app/printer-access-test.txt');
-        file_put_contents($testFile, "RESTOKU PHP ACCESS TEST\r\n\f");
-        $copyError = null;
-        set_error_handler(function (int $severity, string $message) use (&$copyError): bool {
-            $copyError = $message;
-
-            return true;
-        });
-
-        try {
-            if (copy($testFile, $target)) {
-                return [
-                    'ok' => true,
-                    'message' => 'PHP berhasil mengirim file test ke printer share.',
-                    'target' => $target,
-                ];
+        if ($connectionType === 'file') {
+            if (! preg_match('/^(\/dev\/usb\/lp\d+|LPT[1-9]|COM[1-9])$/', $address)) {
+                return 'Alamat printer file hanya mengizinkan device printer standar (/dev/usb/lp*, LPT1-9, COM1-9).';
             }
 
-            return [
-                'ok' => false,
-                'message' => $copyError ?? 'PHP gagal mengirim file test ke printer share.',
-                'target' => $target,
-            ];
-        } finally {
-            restore_error_handler();
-            @unlink($testFile);
+            return null;
         }
+
+        if ($connectionType === 'network') {
+            if (preg_match('/[\s\/\\\\:@]/', $address)) {
+                return 'Alamat printer jaringan harus berupa IP atau hostname tanpa path atau skema.';
+            }
+
+            $lower = strtolower($address);
+            if ($lower === 'localhost' || str_ends_with($lower, '.localhost') || $lower === 'metadata.google.internal') {
+                return 'Alamat printer jaringan tidak boleh mengarah ke loopback atau metadata host.';
+            }
+
+            $ip = filter_var($address, FILTER_VALIDATE_IP) ? $address : null;
+
+            if ($ip !== null && self::isBlockedPrinterIp($ip)) {
+                return 'Alamat IP printer jaringan tidak diizinkan (loopback, link-local, atau unspecified).';
+            }
+
+            if ($ip === null && ! preg_match('/^[a-zA-Z0-9.-]+$/', $address)) {
+                return 'Format alamat printer jaringan tidak valid.';
+            }
+
+            return null;
+        }
+
+        if ($connectionType === 'windows') {
+            if (str_contains($address, '..') || preg_match('/[\r\n\0;|&`]/', $address)) {
+                return 'Nama printer Windows mengandung karakter yang tidak diizinkan.';
+            }
+
+            return null;
+        }
+
+        return "Tipe koneksi printer tidak didukung: {$connectionType}.";
+    }
+
+    protected static function isBlockedPrinterIp(string $ip): bool
+    {
+        if (filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4)) {
+            $long = ip2long($ip);
+
+            // Block 0.0.0.0/8, 127.0.0.0/8 (loopback), 169.254.0.0/16 (link-local / cloud metadata)
+            if (($long & 0xFF000000) === 0x00000000) {
+                return true;
+            }
+            if (($long & 0xFF000000) === 0x7F000000) {
+                return true;
+            }
+            if (($long & 0xFFFF0000) === 0xA9FE0000) {
+                return true;
+            }
+
+            return false;
+        }
+
+        $packed = @inet_pton($ip);
+        if ($packed === false) {
+            return true;
+        }
+
+        // Block IPv6 loopback (::1), unspecified (::), link-local (fe80::/10)
+        $unpacked = bin2hex($packed);
+        if ($unpacked === str_repeat('0', 32) || $unpacked === str_repeat('0', 31).'1') {
+            return true;
+        }
+        $firstTwoBytes = hexdec(substr($unpacked, 0, 4));
+        if (($firstTwoBytes & 0xFFC0) === 0xFE80) {
+            return true;
+        }
+
+        return false;
     }
 
     public function getLastError(): ?string
@@ -469,6 +513,8 @@ POWERSHELL,
         $port = (int) ($tenant->kitchen_printer_port ?? 9100);
 
         try {
+            $this->assertSafePrinterTarget($connectionType, $kitchenAddress);
+
             switch ($connectionType) {
                 case 'network':
                     $this->connector = new NetworkPrintConnector($kitchenAddress, $port);
@@ -503,6 +549,8 @@ POWERSHELL,
         $address = $settings['address'];
 
         try {
+            $this->assertSafePrinterTarget($connectionType, $address);
+
             switch ($connectionType) {
                 case 'network':
                     $this->connector = new NetworkPrintConnector($address, $settings['port']);
@@ -661,24 +709,19 @@ POWERSHELL,
         return array_values($printers);
     }
 
-    protected function resolveWindowsPrinterTarget(string $address): string
+    protected function assertSafePrinterTarget(string $connectionType, string $address): void
     {
-        if (preg_match('/^(LPT\d|COM\d)$/', $address)) {
-            return $address;
+        $error = self::validatePrinterAddress($connectionType, $address);
+        if ($error !== null) {
+            throw new Exception($error);
         }
 
-        if (str_starts_with($address, 'smb://')) {
-            $parts = parse_url($address);
-            $path = ltrim($parts['path'] ?? '', '/');
-
-            if (str_contains($path, '/')) {
-                $path = explode('/', $path, 2)[1];
+        if ($connectionType === 'network' && ! filter_var($address, FILTER_VALIDATE_IP)) {
+            $resolved = gethostbyname($address);
+            if ($resolved !== $address && filter_var($resolved, FILTER_VALIDATE_IP) && self::isBlockedPrinterIp($resolved)) {
+                throw new Exception('Hostname printer mengarah ke alamat IP yang tidak diizinkan.');
             }
-
-            return '\\\\'.($parts['host'] ?? gethostname()).'\\'.$path;
         }
-
-        return '\\\\'.(gethostname() ?: 'localhost').'\\'.$address;
     }
 
     protected function formatPrinterExceptionMessage(Exception $e): string

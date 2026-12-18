@@ -224,7 +224,6 @@
 <script setup>
 import { ref, onMounted, computed, watch } from "vue";
 import AppDataTable from "@/components/AppDataTable.vue";
-import StatusBadge from "@/components/StatusBadge.vue";
 import ReportFilterBar from "@/components/report/ReportFilterBar.vue";
 import EmptyState from "@/components/ui/EmptyState.vue";
 import { useI18n } from "vue-i18n";

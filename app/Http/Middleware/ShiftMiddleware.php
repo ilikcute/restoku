@@ -20,10 +20,6 @@ class ShiftMiddleware
             ->where('start_time', '>=', now()->subHours(24))
             ->first();
 
-        if ($activeShift) {
-            $request->attributes->set('current_shift', $activeShift);
-        }
-
         // Jika bukan admin/manager, wajib punya shift aktif
         if (! $user->hasRole(['admin', 'manager']) && ! $activeShift) {
             return response()->json([

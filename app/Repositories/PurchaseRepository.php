@@ -108,7 +108,8 @@ class PurchaseRepository
                         ]);
                 }
 
-                $this->inventoryService->adjustStockFromPurchase($purchase, $userId, $validated['account_id'] ?? null);
+                $accountId = $paymentMethod === 'credit' ? null : ($validated['account_id'] ?? null);
+                $this->inventoryService->adjustStockFromPurchase($purchase, $userId, $accountId);
 
                 return $purchase->load(['items.product', 'supplier', 'user']);
             });

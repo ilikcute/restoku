@@ -45,11 +45,14 @@ use Illuminate\Support\Facades\Route;
 Route::prefix('v1')->name('api.v1.')->group(function () {
     // Public Menu
     Route::get('/catalog', [PublicMenuController::class, 'products']);
-    Route::post('/save-order', [PublicMenuController::class, 'storeOrder']);
+    Route::post('/save-order', [PublicMenuController::class, 'storeOrder'])
+        ->middleware('throttle:10,1');
 
     // Auth Routes
     Route::prefix('auth')->group(function () {
-        Route::post('/register', [AuthController::class, 'register'])->name('auth.register');
+        Route::post('/register', [AuthController::class, 'register'])
+            ->middleware('throttle:5,1')
+            ->name('auth.register');
         Route::post('/login', [AuthController::class, 'login'])
             ->middleware('throttle:login')
             ->name('auth.login');
@@ -69,19 +72,41 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
 
         // --- DASHBOARD ---
         Route::get('/dashboard/stats', [DashboardController::class, 'stats'])
-            ->middleware('permission:view-dashboard');
+            ->middleware('permission:view-dashboard|view-dashboard-stats');
 
         // --- MASTER DATA ---
         Route::get('/master/options', [MasterController::class, 'options'])
-            ->middleware('permission:view-master-data');
+            ->middleware('permission:view-master-data|view-products|view-categories');
         Route::get('/products/init', [MasterController::class, 'initProducts'])
             ->middleware('permission:view-products');
-        Route::apiResource('categories', CategoryController::class)
+
+        Route::apiResource('categories', CategoryController::class)->only(['index', 'show'])
             ->middleware('permission:view-categories');
-        Route::apiResource('brands', BrandController::class)
+        Route::apiResource('categories', CategoryController::class)->only(['store'])
+            ->middleware('permission:create-categories');
+        Route::apiResource('categories', CategoryController::class)->only(['update'])
+            ->middleware('permission:edit-categories');
+        Route::apiResource('categories', CategoryController::class)->only(['destroy'])
+            ->middleware('permission:delete-categories');
+
+        Route::apiResource('brands', BrandController::class)->only(['index', 'show'])
             ->middleware('permission:view-categories|view-master-data');
-        Route::apiResource('units', UnitController::class)
+        Route::apiResource('brands', BrandController::class)->only(['store'])
+            ->middleware('permission:create-categories|create-master-data');
+        Route::apiResource('brands', BrandController::class)->only(['update'])
+            ->middleware('permission:edit-categories|edit-master-data');
+        Route::apiResource('brands', BrandController::class)->only(['destroy'])
+            ->middleware('permission:delete-categories|delete-master-data');
+
+        Route::apiResource('units', UnitController::class)->only(['index', 'show'])
             ->middleware('permission:view-units');
+        Route::apiResource('units', UnitController::class)->only(['store'])
+            ->middleware('permission:create-units');
+        Route::apiResource('units', UnitController::class)->only(['update'])
+            ->middleware('permission:edit-units');
+        Route::apiResource('units', UnitController::class)->only(['destroy'])
+            ->middleware('permission:delete-units');
+
         Route::get('/products/next-code', [ProductController::class, 'getNextCode'])
             ->middleware('permission:view-products');
         Route::get('/products/template', [ProductController::class, 'downloadTemplate'])
@@ -90,76 +115,108 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
             ->middleware('permission:view-products');
         Route::post('/products/import', [ProductController::class, 'import'])
             ->middleware('permission:create-products');
-        Route::apiResource('products', ProductController::class)
+        Route::apiResource('products', ProductController::class)->only(['index', 'show'])
             ->middleware('permission:view-products');
-        Route::apiResource('suppliers', SupplierController::class)
+        Route::apiResource('products', ProductController::class)->only(['store'])
+            ->middleware('permission:create-products');
+        Route::apiResource('products', ProductController::class)->only(['update'])
+            ->middleware('permission:edit-products');
+        Route::apiResource('products', ProductController::class)->only(['destroy'])
+            ->middleware('permission:delete-products');
+
+        Route::apiResource('suppliers', SupplierController::class)->only(['index', 'show'])
             ->middleware('permission:view-suppliers');
-        Route::apiResource('customers', CustomerController::class)
+        Route::apiResource('suppliers', SupplierController::class)->only(['store'])
+            ->middleware('permission:create-suppliers');
+        Route::apiResource('suppliers', SupplierController::class)->only(['update'])
+            ->middleware('permission:edit-suppliers');
+        Route::apiResource('suppliers', SupplierController::class)->only(['destroy'])
+            ->middleware('permission:delete-suppliers');
+
+        Route::apiResource('customers', CustomerController::class)->only(['index', 'show'])
             ->middleware('permission:view-customers');
-        Route::apiResource('promotions', PromotionController::class)
+        Route::apiResource('customers', CustomerController::class)->only(['store'])
+            ->middleware('permission:create-customers');
+        Route::apiResource('customers', CustomerController::class)->only(['update'])
+            ->middleware('permission:edit-customers');
+        Route::apiResource('customers', CustomerController::class)->only(['destroy'])
+            ->middleware('permission:delete-customers');
+
+        Route::apiResource('promotions', PromotionController::class)->only(['index'])
             ->middleware('permission:view-promotions');
+        Route::apiResource('promotions', PromotionController::class)->only(['store'])
+            ->middleware('permission:create-promotions');
+        Route::apiResource('promotions', PromotionController::class)->only(['update'])
+            ->middleware('permission:edit-promotions');
+        Route::apiResource('promotions', PromotionController::class)->only(['destroy'])
+            ->middleware('permission:delete-promotions');
 
         // --- INVENTORY & STOCK ---
         Route::get('/inventory/stocks', [InventoryController::class, 'stockLevels'])->middleware('permission:view-stocks')->name('inventory.index');
         Route::get('/inventory/movements', [InventoryController::class, 'movements'])->middleware('permission:view-stock-movements')->name('inventory.movements');
         Route::get('/inventory/movements/{product}', [InventoryController::class, 'movementDetail'])->middleware('permission:view-stock-movements')->name('inventory.movementDetail');
-        Route::post('/inventory/adjustments', [InventoryController::class, 'adjust'])->middleware('permission:view-stock-adjustments')->name('inventory.adjust');
+        Route::post('/inventory/adjustments', [InventoryController::class, 'adjust'])->middleware('permission:process-inventory-adjustments|create-stock-adjustment')->name('inventory.adjust');
         Route::get('/inventory/adjustments', [InventoryController::class, 'adjustmentHistory'])->middleware('permission:view-stock-adjustments')->name('inventory.adjustmentHistory');
         Route::get('/inventory/adjustments/{adjustment}', [InventoryController::class, 'showAdjustment'])->middleware('permission:view-stock-adjustments')->name('inventory.showAdjustment');
-        Route::get('/inventory/recommendations', [ProcurementController::class, 'recommendations'])->middleware('permission:view-procurement');
+        Route::get('/inventory/recommendations', [ProcurementController::class, 'recommendations'])->middleware('permission:view-procurement|view-inventory-recommendations');
         Route::get('/inventory/alerts', [ProcurementController::class, 'alerts'])->middleware('permission:view-inventory-alerts');
 
         // --- SALES (KASIR) ---
-        Route::get('/shifts/current', [ShiftController::class, 'current'])->middleware('permission:view-shifts');
-        Route::post('/shifts/open', [ShiftController::class, 'open'])->middleware('permission:view-shifts');
-        Route::post('/shifts/close', [ShiftController::class, 'close'])->middleware('permission:view-shifts');
-        Route::get('/shifts/{id}/report', [ShiftController::class, 'downloadReport'])->middleware('permission:view-shifts');
-        Route::apiResource('shifts', ShiftController::class)->only(['index', 'show'])->middleware('permission:view-shifts');
+        Route::get('/shifts/current', [ShiftController::class, 'current'])->middleware('permission:view-shifts|manage-shifts');
+        Route::post('/shifts/open', [ShiftController::class, 'open'])->middleware('permission:manage-shifts');
+        Route::post('/shifts/close', [ShiftController::class, 'close'])->middleware('permission:manage-shifts');
+        Route::get('/shifts/{id}/report', [ShiftController::class, 'downloadReport'])->middleware('permission:view-shifts|manage-shifts');
+        Route::apiResource('shifts', ShiftController::class)->only(['index', 'show'])->middleware('permission:view-shifts|manage-shifts');
 
         // Import transactions (defined before wildcards to prevent 404 route precedence conflict)
-        Route::post('/orders/import', [ImportTransactionController::class, 'import'])->middleware('permission:view-orders');
+        Route::post('/orders/import', [ImportTransactionController::class, 'import'])->middleware('permission:create-orders|create-order');
         Route::get('/orders/import/summary', [ImportTransactionController::class, 'getSummary'])->middleware('permission:view-orders');
-        Route::delete('/orders/import/clear', [ImportTransactionController::class, 'clearStaging'])->middleware('permission:view-orders');
-        Route::delete('/orders/import/empty-records', [ImportTransactionController::class, 'deleteEmptyRecords'])->middleware('permission:view-orders');
-        Route::delete('/orders/import/mismatched-records', [ImportTransactionController::class, 'deleteMismatchedRecords'])->middleware('permission:view-orders');
-        Route::post('/orders/import/confirm', [ImportTransactionController::class, 'confirmImport'])->middleware('permission:view-orders');
+        Route::delete('/orders/import/clear', [ImportTransactionController::class, 'clearStaging'])->middleware('permission:create-orders|create-order');
+        Route::delete('/orders/import/empty-records', [ImportTransactionController::class, 'deleteEmptyRecords'])->middleware('permission:create-orders|create-order');
+        Route::delete('/orders/import/mismatched-records', [ImportTransactionController::class, 'deleteMismatchedRecords'])->middleware('permission:create-orders|create-order');
+        Route::post('/orders/import/confirm', [ImportTransactionController::class, 'confirmImport'])->middleware('permission:create-orders|create-order');
 
-        Route::get('/orders/{order}/receipt', [OrderController::class, 'downloadReceipt'])->middleware('permission:view-orders');
-        Route::patch('/orders/{order}/status', [OrderController::class, 'updateStatus'])->middleware('permission:view-orders');
-        Route::apiResource('orders', OrderController::class)->only(['index', 'store', 'show'])->middleware('permission:view-orders');
-        Route::get('/orders/pending/{token}', [PublicMenuController::class, 'fetchOrder'])->middleware('permission:view-pos');
+        Route::get('/orders/{order}/receipt', [OrderController::class, 'downloadReceipt'])->middleware('permission:view-orders|view-order-receipt');
+        Route::patch('/orders/{order}/status', [OrderController::class, 'updateStatus'])->middleware('permission:edit-order|create-orders|create-order');
+        Route::apiResource('orders', OrderController::class)->only(['index', 'show'])->middleware('permission:view-orders');
+        Route::apiResource('orders', OrderController::class)->only(['store'])->middleware('permission:create-orders|create-order|view-pos');
+        Route::get('/orders/pending/{token}', [PublicMenuController::class, 'fetchOrder'])->middleware('permission:view-pos|create-orders|create-order');
 
         // --- PURCHASING ---
-        Route::get('/purchases/{purchase}/pdf', [PurchaseController::class, 'downloadPdf'])->middleware('permission:view-purchases');
-        Route::apiResource('purchases', PurchaseController::class)->only(['index', 'store', 'show'])->middleware('permission:view-purchases');
+        Route::get('/purchases/{purchase}/pdf', [PurchaseController::class, 'downloadPdf'])->middleware('permission:view-purchases|view-purchase-pdf');
+        Route::apiResource('purchases', PurchaseController::class)->only(['index', 'show'])->middleware('permission:view-purchases');
+        Route::apiResource('purchases', PurchaseController::class)->only(['store'])->middleware('permission:create-purchases');
 
         // --- FINANCIAL & CLOSING ---
-        Route::get('/finance/accounts', [FinancialController::class, 'accounts'])->middleware('permission:view-accounts');
-        Route::post('/finance/accounts', [FinancialController::class, 'storeAccount'])->middleware('permission:view-accounts');
-        Route::put('/finance/accounts/{account}', [FinancialController::class, 'updateAccount'])->middleware('permission:view-accounts');
-        Route::delete('/finance/accounts/{account}', [FinancialController::class, 'destroyAccount'])->middleware('permission:view-accounts');
-        Route::get('/finance/transactions', [FinancialController::class, 'transactions'])->middleware('permission:view-transactions');
-        Route::post('/finance/transactions', [FinancialController::class, 'storeTransaction'])->middleware('permission:view-transactions');
-        Route::get('/finance/expense-categories', [FinancialController::class, 'expenseCategories'])->middleware('permission:view-transactions');
-        Route::get('/finance/income-categories', [FinancialController::class, 'incomeCategories'])->middleware('permission:view-transactions');
+        Route::get('/finance/accounts', [FinancialController::class, 'accounts'])->middleware('permission:view-accounts|manage-accounts');
+        Route::post('/finance/accounts', [FinancialController::class, 'storeAccount'])->middleware('permission:manage-accounts');
+        Route::put('/finance/accounts/{account}', [FinancialController::class, 'updateAccount'])->middleware('permission:manage-accounts');
+        Route::delete('/finance/accounts/{account}', [FinancialController::class, 'destroyAccount'])->middleware('permission:manage-accounts');
+        Route::get('/finance/transactions', [FinancialController::class, 'transactions'])->middleware('permission:view-transactions|view-finance-transactions');
+        Route::post('/finance/transactions', [FinancialController::class, 'storeTransaction'])->middleware('permission:create-finance-transactions|create-expense|create-income');
+        Route::get('/finance/expense-categories', [FinancialController::class, 'expenseCategories'])->middleware('permission:view-transactions|view-finance-categories');
+        Route::get('/finance/income-categories', [FinancialController::class, 'incomeCategories'])->middleware('permission:view-transactions|view-finance-categories');
 
         // --- RETURNS ---
-        Route::get('/returns/search', [ReturnController::class, 'search'])->middleware('permission:view-sales-returns|view-purchase-returns');
-        Route::post('/returns/orders', [ReturnController::class, 'storeOrderReturn'])->middleware('permission:view-sales-returns');
-        Route::post('/returns/purchases', [ReturnController::class, 'storePurchaseReturn'])->middleware('permission:view-purchase-returns');
+        Route::get('/returns/search', [ReturnController::class, 'search'])->middleware('permission:view-sales-returns|view-purchase-returns|process-returns');
+        Route::post('/returns/orders', [ReturnController::class, 'storeOrderReturn'])->middleware('permission:process-returns');
+        Route::post('/returns/purchases', [ReturnController::class, 'storePurchaseReturn'])->middleware('permission:process-returns');
 
-        Route::get('/daily-closings/{id}/report', [DailyClosingController::class, 'downloadReport'])->middleware('permission:view-closings');
-        Route::apiResource('daily-closings', DailyClosingController::class)->only(['index', 'store', 'show'])->middleware('permission:view-closings');
+        Route::get('/daily-closings/{id}/report', [DailyClosingController::class, 'downloadReport'])->middleware('permission:view-closings|manage-daily-closings');
+        Route::apiResource('daily-closings', DailyClosingController::class)->only(['index', 'show'])->middleware('permission:view-closings|manage-daily-closings');
+        Route::apiResource('daily-closings', DailyClosingController::class)->only(['store'])->middleware('permission:manage-daily-closings');
 
         // --- SETTINGS & USERS ---
-        Route::middleware('permission:view-business-profile')->group(function () {
+        Route::middleware('permission:view-business-profile|manage-tenant-settings')->group(function () {
             Route::get('/settings/tenant', [TenantController::class, 'show']);
-            Route::post('/settings/tenant', [TenantController::class, 'update']);
             Route::get('/settings/printer', [TenantController::class, 'showPrinterSettings']);
+            Route::get('/settings/printer/scan', [TenantController::class, 'scanReadyPrinters']);
+        });
+        Route::middleware('permission:manage-tenant-settings')->group(function () {
+            Route::post('/settings/tenant', [TenantController::class, 'update']);
             Route::put('/settings/printer', [TenantController::class, 'updatePrinterSettings']);
             Route::put('/settings/printer/kitchen', [TenantController::class, 'updateKitchenPrinterSettings']);
             Route::post('/settings/printer/test', [TenantController::class, 'testPrinter']);
-            Route::get('/settings/printer/scan', [TenantController::class, 'scanReadyPrinters']);
         });
         Route::middleware('permission:view-profile')->group(function () {
             Route::get('/profile', [ProfileController::class, 'show']);
@@ -202,9 +259,11 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
             Route::get('/audit-logs/{activity}', [ActivityLogController::class, 'show']);
 
             // DPKAD Sync & Reconciliation
-            Route::post('/sync-dpkad', [DpkadSyncController::class, 'sync']);
+            Route::post('/sync-dpkad', [DpkadSyncController::class, 'sync'])
+                ->middleware('permission:sync-dpkad');
             Route::get('/reconciliation', [DpkadReconciliationController::class, 'index']);
-            Route::post('/reconciliation/sync', [DpkadReconciliationController::class, 'sync']);
+            Route::post('/reconciliation/sync', [DpkadReconciliationController::class, 'sync'])
+                ->middleware('permission:sync-dpkad');
         });
         // Database Backup & Restore
         Route::get('/database/export', [DatabaseController::class, 'export'])
